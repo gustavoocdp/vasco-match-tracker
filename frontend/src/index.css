@@ -1,5 +1,256 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: #09090b;
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -10%, rgba(212, 175, 55, 0.09), transparent 70%),
+    radial-gradient(ellipse 55% 30% at 88% 0%, rgba(200, 16, 46, 0.06), transparent 65%),
+    radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+  background-attachment: fixed;
+}
+
+.card-glow-V {
+  background-image: radial-gradient(circle at 0% 0%, rgba(16, 185, 129, 0.09), transparent 45%);
+}
+
+.card-glow-E {
+  background-image: radial-gradient(circle at 0% 0%, rgba(212, 175, 55, 0.09), transparent 45%);
+}
+
+.card-glow-D {
+  background-image: radial-gradient(circle at 0% 0%, rgba(244, 63, 94, 0.09), transparent 45%);
+}
+
+/* #2: Ingresso histórico pré-2023 com textura sutil de papel térmico */
+.ticket-vintage {
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(212, 175, 55, 0.025) 0px,
+      rgba(212, 175, 55, 0.025) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    radial-gradient(circle at 100% 0%, rgba(212, 175, 55, 0.08), transparent 55%);
+  border-color: rgba(212, 175, 55, 0.25) !important;
+}
+
+/* #3: Reflexo metálico sutil (foil) ao passar o mouse */
+.card-foil {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-foil::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(212, 175, 55, 0.14) 48%,
+    rgba(255, 255, 255, 0.1) 52%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+
+.card-foil:hover::after {
+  transform: translateX(120%);
+}
+
+/* #6: Estilo placar eletrônico LED de São Januário */
+.led-scoreboard {
+  text-shadow: 0 0 12px rgba(212, 175, 55, 0.28);
+  letter-spacing: 0.03em;
+}
+
+/* #3: Animação suave ao trocar filtros */
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-slide {
+  animation: fadeSlideIn 0.24s ease-out both;
+}
+
+/* #4: Tema editorial "Branca 1924" (off-white clássico + preto + dourado) */
+[data-camisa="branca"] body,
+body[data-camisa="branca"],
+[data-camisa="branca"] {
+  background-color: #f4f1ea !important;
+  background-image:
+    radial-gradient(ellipse 80% 42% at 50% -10%, rgba(180, 138, 28, 0.09), transparent 70%),
+    radial-gradient(rgba(17, 17, 20, 0.045) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 24px 24px !important;
+  color: #141417 !important;
+}
+
+[data-camisa="branca"] header {
+  background-color: rgba(250, 248, 243, 0.9) !important;
+  border-color: #e2ddd2 !important;
+  box-shadow: 0 4px 20px -12px rgba(0, 0, 0, 0.15) !important;
+}
+
+[data-camisa="branca"] .card-elevated {
+  background: linear-gradient(180deg, #ffffff 0%, #faf8f4 100%) !important;
+  border-color: #e2ddd2 !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 10px 24px -14px rgba(20, 20, 23, 0.14) !important;
+}
+
+[data-camisa="branca"] .vasco-sash {
+  background-color: #ffffff !important;
+  background-image:
+    linear-gradient(
+      -45deg,
+      transparent 43%,
+      rgba(20, 20, 23, 0.04) 43%,
+      rgba(20, 20, 23, 0.04) 51%,
+      transparent 51%
+    ),
+    linear-gradient(180deg, #ffffff 0%, #faf8f4 100%) !important;
+}
+
+[data-camisa="branca"] [class*="bg-zinc-950"],
+[data-camisa="branca"] [class*="bg-zinc-900"] {
+  background-color: #f4f1ea !important;
+}
+
+[data-camisa="branca"] [class*="bg-zinc-800"] {
+  background-color: #e7e2d8 !important;
+}
+
+[data-camisa="branca"] [class*="border-zinc-800"],
+[data-camisa="branca"] .border-zinc-700 {
+  border-color: #ded8cc !important;
+}
+
+[data-camisa="branca"] .text-white:not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not(.bg-black),
+[data-camisa="branca"] .text-zinc-100,
+[data-camisa="branca"] .text-zinc-200 {
+  color: #141417 !important;
+}
+
+[data-camisa="branca"] .text-zinc-300 {
+  color: #2f2f35 !important;
+}
+
+[data-camisa="branca"] .text-zinc-400,
+[data-camisa="branca"] .text-zinc-500 {
+  color: #62605b !important;
+}
+
+[data-camisa="branca"] .text-\[\#D4AF37\] {
+  color: #9e7412 !important;
+}
+
+[data-camisa="branca"] .text-emerald-400,
+[data-camisa="branca"] .text-emerald-300 {
+  color: #047857 !important;
+}
+
+[data-camisa="branca"] .text-amber-400,
+[data-camisa="branca"] .text-amber-300 {
+  color: #b45309 !important;
+}
+
+[data-camisa="branca"] .text-rose-400,
+[data-camisa="branca"] .text-rose-400\/80,
+[data-camisa="branca"] .text-rose-300 {
+  color: #be123c !important;
+}
+
+[data-camisa="branca"] .ticket-divider {
+  border-top-color: rgba(180, 173, 160, 0.7) !important;
+}
+
+[data-camisa="branca"] .ticket-divider::before,
+[data-camisa="branca"] .ticket-divider::after {
+  background-color: #f4f1ea !important;
+  border-color: #ded8cc !important;
+}
+
+[data-camisa="branca"] .led-scoreboard {
+  text-shadow: none !important;
+}
+
+[data-camisa="branca"] select,
+[data-camisa="branca"] input {
+  background-color: #ffffff !important;
+  color: #141417 !important;
+  border-color: #d8d2c5 !important;
+}
+
+.font-display {
+  font-family: "Barlow Condensed", "Plus Jakarta Sans", sans-serif;
+  letter-spacing: 0.015em;
+}
+
+/* Superfície com profundidade real para quebrar o visual flat */
+.card-elevated {
+  background: linear-gradient(180deg, #18181c 0%, #111114 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 14px 30px -16px rgba(0, 0, 0, 0.85);
+}
+
+/* Faixa diagonal sutil vascaína combinada com profundidade */
+.vasco-sash {
+  background-color: #141418;
+  background-image:
+    linear-gradient(
+      -45deg,
+      transparent 43%,
+      rgba(255, 255, 255, 0.032) 43%,
+      rgba(255, 255, 255, 0.032) 51%,
+      transparent 51%
+    ),
+    linear-gradient(180deg, #18181c 0%, #111114 100%);
+}
+
+/* Divisória estilo canhoto de ingresso com recorte lateral */
+.ticket-divider {
+  position: relative;
+  border-top: 1px dashed rgba(63, 63, 70, 0.85);
+}
+
+.ticket-divider::before,
+.ticket-divider::after {
+  content: "";
+  position: absolute;
+  top: -7px;
+  width: 12px;
+  height: 12px;
+  border-radius: 9999px;
+  background-color: #0c0c0e;
+  border: 1px solid rgba(39, 39, 42, 0.9);
+  pointer-events: none;
+}
+
+.ticket-divider::before {
+  left: -22px;
+}
+
+.ticket-divider::after {
+  right: -22px;
+}
+
 /* Barra de rolagem discreta em Dark Mode */
 * {
   scrollbar-width: thin;

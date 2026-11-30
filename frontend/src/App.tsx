@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import {
   Trophy,
   Plus,
@@ -21,7 +21,9 @@ import {
   Share2,
   Users,
   Download,
-  Search
+  Search,
+  Sun,
+  Moon
 } from 'lucide-react';
 
 interface GolDetalhe {
@@ -76,6 +78,8 @@ interface JogadorStat {
   total?: number;
   jogos_em_campo?: number;
   media_por_jogo?: number;
+  aproveitamento?: number;
+  partida_ids?: number[];
 }
 
 interface HeatmapItem {
@@ -233,18 +237,6 @@ function BolaIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
   );
 }
 
-function EstadioIcon({ className = 'w-16 h-16' }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <ellipse cx="12" cy="10" rx="10" ry="4.5" />
-      <path d="M2 10v5c0 2.5 4.5 4.5 10 4.5s10-2 10-4.5v-5" />
-      <path d="M7 10.2c1.4-.6 3.1-.9 5-.9s3.6.3 5 .9" />
-      <path d="M12 5.5v-2M6 6.2v-1.5M18 6.2v-1.5" />
-      <path d="M9 19.2v-3.7h6v3.7" />
-    </svg>
-  );
-}
-
 function JogadorAvatar({ nome, foto }: { nome: string; foto?: string | null }) {
   const [erro, setErro] = useState(false);
   const iniciais = nome
@@ -267,6 +259,57 @@ function JogadorAvatar({ nome, foto }: { nome: string; foto?: string | null }) {
       ) : (
         <span className="text-xs font-bold text-zinc-300">{iniciais}</span>
       )}
+    </div>
+  );
+}
+
+function parseMinutoTimeline(minStr: string): number | null {
+  const m = minStr.trim().match(/^(\d+)/);
+  if (!m) return null;
+  const base = Number(m[1]);
+  if (Number.isNaN(base)) return null;
+  return Math.min(95, Math.max(1, base));
+}
+
+function GolsTimeline({
+  golsVasco,
+  golsAdversario
+}: {
+  golsVasco: GolDetalhe[];
+  golsAdversario: GolDetalhe[];
+}) {
+  const pontos = [
+    ...golsVasco.map((g) => ({ ...g, time: 'vasco' as const, minNum: parseMinutoTimeline(g.minuto) })),
+    ...golsAdversario.map((g) => ({ ...g, time: 'adv' as const, minNum: parseMinutoTimeline(g.minuto) }))
+  ].filter((x) => x.minNum !== null);
+
+  if (pontos.length === 0) return null;
+
+  return (
+    <div className="mt-2 pt-2 border-t border-zinc-800/60">
+      <div className="relative h-4 flex items-center">
+        <div className="w-full h-[2px] bg-zinc-800 rounded-full relative">
+          <div className="absolute left-1/2 -top-1 w-[1px] h-2.5 bg-zinc-600/80" />
+          {pontos.map((pt, idx) => {
+            const leftPct = Math.min(98, Math.max(2, ((pt.minNum || 1) / 95) * 100));
+            return (
+              <span
+                key={`${pt.time}-${pt.jogador}-${idx}`}
+                title={`${pt.jogador} (${pt.minuto})`}
+                style={{ left: `${leftPct}%` }}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 top-1/2 w-2.5 h-2.5 rounded-full border border-black/60 shadow-sm ${
+                  pt.time === 'vasco' ? 'bg-emerald-400' : 'bg-rose-400'
+                }`}
+              />
+            );
+          })}
+        </div>
+      </div>
+      <div className="flex justify-between text-[9px] text-zinc-500 tabular-nums leading-none mt-0.5">
+        <span>0&apos;</span>
+        <span>45&apos;</span>
+        <span>90&apos;</span>
+      </div>
     </div>
   );
 }
@@ -299,6 +342,30 @@ export default function App() {
     destacarJogador?: string;
     jogos: Partida[];
   } | null>(null);
+  const [modalFiltroResultado, setModalFiltroResultado] = useState<'todos' | 'V' | 'E' | 'D'>('todos');
+  const [compararAnoA, setCompararAnoA] = useState<string>('');
+  const [compararAnoB, setCompararAnoB] = useState<string>('');
+  const [temaCamisa, setTemaCamisa] = useState<'negra' | 'branca'>(() =>
+    typeof window !== 'undefined' && localStorage.getItem('vascheckin_tema') === 'branca'
+      ? 'branca'
+      : 'negra'
+  );
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-camisa', temaCamisa);
+    localStorage.setItem('vascheckin_tema', temaCamisa);
+  }, [temaCamisa]);
+
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (jogosModal) setModalFiltroResultado('todos');
+  }, [jogosModal]);
 
   // Sincronização e Compartilhamento
   const [sincronizando, setSincronizando] = useState(false);
@@ -670,43 +737,73 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-zinc-100 pb-16">
-      {/* Faixa diagonal decorativa no topo */}
-      <div className="h-1.5 w-full bg-gradient-to-r from-zinc-900 via-white to-[#D4AF37]" />
+    <div className="min-h-screen bg-transparent text-zinc-100 pb-16">
+      {/* Filete tricolor/dourado vascaíno no topo */}
+      <div className="h-[3px] w-full bg-gradient-to-r from-[#C8102E] via-white/80 to-[#D4AF37]" />
 
-      {/* Header com Glassmorphism e faixa diagonal sutil */}
-      <header className="border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-md sticky top-0 z-30 relative overflow-hidden">
+      {/* Header com Glassmorphism e modo compacto ao rolar */}
+      <header className="border-b border-zinc-800/80 bg-zinc-950/75 backdrop-blur-xl sticky top-0 z-30 relative overflow-hidden shadow-[0_8px_30px_-15px_rgba(0,0,0,0.9)] transition-all duration-200">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-10 w-[420px] h-28 bg-white opacity-[0.03] -rotate-12"
         />
-        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between gap-3 relative">
+        <div
+          className={`max-w-6xl mx-auto px-4 flex items-center justify-between gap-3 relative transition-all duration-200 ${
+            scrolled ? 'py-2' : 'py-4'
+          }`}
+        >
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 shadow-inner">
-              <CruzDeMalta className="w-8 h-8" />
+            <div
+              className={`rounded-xl bg-zinc-900/90 border border-zinc-800 shadow-inner transition-all duration-200 ${
+                scrolled ? 'p-1.5' : 'p-2'
+              }`}
+            >
+              <CruzDeMalta className={`transition-all duration-200 ${scrolled ? 'w-6 h-6' : 'w-8 h-8'}`} />
             </div>
             <div>
-              <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white flex items-center gap-2">
+              <h1
+                className={`font-display font-extrabold tracking-wide uppercase text-white flex items-center gap-2 leading-none transition-all duration-200 ${
+                  scrolled ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[28px]'
+                }`}
+              >
                 VasCheckin
-                <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">
+                <span className="font-sans text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">
                   1898
                 </span>
               </h1>
-              <p className="text-[11px] sm:text-xs text-zinc-400 leading-snug mt-0.5">
-                Diário de Arquibancada: Check-in Pessoal &amp; Análise de Dados • Por{' '}
-                <a
-                  href="https://github.com/gustavoocdp"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-zinc-300 hover:text-[#D4AF37] transition-colors font-medium"
-                >
-                  @gustavocdp
-                </a>
-              </p>
+              {!scrolled && (
+                <p className="text-[11px] sm:text-xs text-zinc-400 leading-snug mt-0.5">
+                  Diário de Arquibancada: Check-in Pessoal &amp; Análise de Dados • Por{' '}
+                  <a
+                    href="https://github.com/gustavoocdp"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-zinc-300 hover:text-[#D4AF37] transition-colors font-medium"
+                  >
+                    @gustavocdp
+                  </a>
+                </p>
+              )}
             </div>
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTemaCamisa((t) => (t === 'negra' ? 'branca' : 'negra'))}
+              title={temaCamisa === 'negra' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+              aria-label={temaCamisa === 'negra' ? 'Ativar modo claro' : 'Ativar modo escuro'}
+              className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-[#D4AF37]/40 text-zinc-200 text-xs px-2.5 py-2 rounded-xl transition cursor-pointer"
+            >
+              {temaCamisa === 'negra' ? (
+                <Moon className="w-4 h-4 text-[#D4AF37]" />
+              ) : (
+                <Sun className="w-4 h-4 text-[#D4AF37]" />
+              )}
+              <span className="hidden sm:inline font-medium">
+                {temaCamisa === 'negra' ? 'Escuro' : 'Claro'}
+              </span>
+            </button>
             {abaAtiva === 'estatisticas' && stats && stats.total_jogos > 0 && (
               <button
                 onClick={() => setModalShareAberto(true)}
@@ -921,7 +1018,7 @@ export default function App() {
 
         {/* Últimos Check-ins (Carrossel horizontal com cards completos no topo da aba Estatísticas) */}
         {abaAtiva === 'estatisticas' && partidas.length > 0 && (
-          <section className="bg-[#141414] border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+          <section className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
                 <Ticket className="w-4 h-4 text-[#D4AF37]" />
@@ -936,7 +1033,7 @@ export default function App() {
             </div>
 
             <div className="grid grid-flow-col auto-cols-[92%] md:auto-cols-[calc((100%-16px)/2)] gap-4 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-thin">
-              {partidas.map((p) => {
+              {partidas.map((p, pIdx) => {
                 const badge = badgeStatus(p);
                 const borderLeftCls =
                   p.status_jogo === 'agendado'
@@ -947,6 +1044,16 @@ export default function App() {
                     ? 'border-l-[#D4AF37]'
                     : 'border-l-rose-500';
 
+                const glowCls =
+                  p.status_jogo === 'agendado'
+                    ? ''
+                    : p.resultado === 'V'
+                    ? 'card-glow-V'
+                    : p.resultado === 'E'
+                    ? 'card-glow-E'
+                    : 'card-glow-D';
+
+                const ehHistorico = Number(p.data_jogo.slice(0, 4)) < 2023;
                 const golsMandante = agruparGolsPorJogador(
                   p.mando === 'Fora' ? p.gols_detalhes?.adversario || [] : p.gols_detalhes?.vasco || []
                 );
@@ -960,13 +1067,22 @@ export default function App() {
                     key={`ultimo-${p.id}`}
                     type="button"
                     onClick={() => setAbaAtiva('checkins')}
-                    className={`snap-start text-left bg-zinc-900/80 border border-zinc-800 border-l-4 ${borderLeftCls} rounded-2xl p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 flex flex-col justify-between gap-3 cursor-pointer`}
+                    className={`snap-start text-left bg-zinc-900/80 ${glowCls} ${
+                      ehHistorico ? 'ticket-vintage' : ''
+                    } ${
+                      pIdx === 0 ? 'ring-1 ring-[#D4AF37]/30' : ''
+                    } border border-zinc-800 border-l-4 ${borderLeftCls} rounded-2xl p-4 overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 flex flex-col justify-between gap-3 cursor-pointer`}
                   >
                     <div className="w-full">
                       <div className="flex items-center justify-between gap-2 text-xs text-zinc-400 mb-2">
                         <span className="flex items-center gap-2 min-w-0 font-medium text-zinc-300">
                           <CompeticaoLogo nome={p.competicao} className="w-5 h-5" />
                           <span className="truncate">{p.competicao}</span>
+                          {pIdx === 0 && (
+                            <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/35 shrink-0">
+                              Último
+                            </span>
+                          )}
                         </span>
                         <div className="flex items-center gap-2 shrink-0">
                           <span className="tabular-nums">{formatarData(p.data_jogo)}</span>
@@ -991,7 +1107,7 @@ export default function App() {
                             </span>
                           </div>
 
-                          <div className="flex items-center gap-2 text-xl font-black tracking-wider shrink-0 tabular-nums px-2">
+                          <div className="font-display led-scoreboard flex items-center gap-2 text-2xl font-extrabold tracking-wider shrink-0 tabular-nums px-2">
                             <span className={p.mando === 'Fora' ? 'text-zinc-400' : 'text-white'}>
                               {p.mando === 'Fora' ? p.gols_adversario : p.gols_vasco}
                             </span>
@@ -1016,35 +1132,41 @@ export default function App() {
                         </div>
 
                         {temGolsDetalhes && (
-                          <div className="mt-3 pt-2.5 border-t border-zinc-800/80 grid grid-cols-2 gap-3 text-[11px] text-zinc-400">
-                            <div className="space-y-1 text-left min-w-0">
-                              {golsMandante.map((g, i) => (
-                                <div key={i} className="flex items-center gap-1.5 truncate">
-                                  <BolaIcon className="w-3 h-3 shrink-0 opacity-75" />
-                                  <span className="truncate">
-                                    {g.jogador}
-                                    {g.minutos.length > 0 ? ` (${g.minutos.join(', ')})` : ''}
-                                  </span>
-                                </div>
-                              ))}
+                          <>
+                            <div className="mt-3 pt-2.5 border-t border-zinc-800/80 grid grid-cols-2 gap-3 text-[11px] text-zinc-400">
+                              <div className="space-y-1 text-left min-w-0">
+                                {golsMandante.map((g, i) => (
+                                  <div key={i} className="flex items-center gap-1.5 truncate">
+                                    <BolaIcon className="w-3 h-3 shrink-0 opacity-75" />
+                                    <span className="truncate">
+                                      {g.jogador}
+                                      {g.minutos.length > 0 ? ` (${g.minutos.join(', ')})` : ''}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                              <div className="space-y-1 text-right min-w-0">
+                                {golsVisitante.map((g, i) => (
+                                  <div key={i} className="flex items-center justify-end gap-1.5 truncate">
+                                    <BolaIcon className="w-3 h-3 shrink-0 opacity-75" />
+                                    <span className="truncate">
+                                      {g.jogador}
+                                      {g.minutos.length > 0 ? ` (${g.minutos.join(', ')})` : ''}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
                             </div>
-                            <div className="space-y-1 text-right min-w-0">
-                              {golsVisitante.map((g, i) => (
-                                <div key={i} className="flex items-center justify-end gap-1.5 truncate">
-                                  <BolaIcon className="w-3 h-3 shrink-0 opacity-75" />
-                                  <span className="truncate">
-                                    {g.jogador}
-                                    {g.minutos.length > 0 ? ` (${g.minutos.join(', ')})` : ''}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
+                            <GolsTimeline
+                              golsVasco={p.gols_detalhes?.vasco || []}
+                              golsAdversario={p.gols_detalhes?.adversario || []}
+                            />
+                          </>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-xs text-zinc-400 w-full pt-1 border-t border-dashed border-zinc-800/80">
+                    <div className="ticket-divider flex items-center justify-between text-xs text-zinc-400 w-full pt-2.5 mt-0.5">
                       <span className="flex items-center gap-1.5 truncate pr-2">
                         <MapPin className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
                         <span className="truncate">{p.estadio}</span>
@@ -1069,45 +1191,64 @@ export default function App() {
           const pctV = totalFinalizados > 0 ? (stats.vitorias / totalFinalizados) * 100 : 0;
           const pctE = totalFinalizados > 0 ? (stats.empates / totalFinalizados) * 100 : 0;
           const pctD = totalFinalizados > 0 ? (stats.derrotas / totalFinalizados) * 100 : 0;
+          const formaRecente = [...jogosFinalizados]
+            .sort((a, b) => new Date(b.data_jogo).getTime() - new Date(a.data_jogo).getTime())
+            .slice(0, 5)
+            .reverse();
           return (
-            <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-4">
-              <div className="lg:col-span-3 relative overflow-hidden bg-[#141414] border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-                <EstadioIcon className="w-20 h-20 text-white opacity-[0.05] absolute -right-2 -bottom-2 pointer-events-none" />
+            <section
+              key={`kpi-${filtroAno}-${filtroCompeticao}-${filtroEstadio}`}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-4 animate-fade-slide"
+            >
+              <div className="lg:col-span-3 relative overflow-hidden card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2 relative">
                   <span>HISTÓRICO IN LOCO</span>
                   <Ticket className="w-4 h-4 text-[#D4AF37]" />
                 </div>
-                <div className="text-3xl font-extrabold text-white tabular-nums flex items-baseline gap-1.5">
+                <div className="font-display led-scoreboard text-4xl font-extrabold text-white tabular-nums flex items-baseline gap-1.5 leading-none">
                   <span>{stats.total_jogos}</span>
-                  <span className="text-sm font-semibold text-zinc-400">
+                  <span className="font-sans text-sm font-semibold text-zinc-400">
                     {stats.total_jogos === 1 ? 'jogo' : 'jogos'}
                   </span>
                 </div>
-                <div className="mt-2 flex items-center gap-2 text-xs tabular-nums">
-                  <span className="text-emerald-400 font-semibold">{stats.vitorias}V</span>
-                  <span className="text-zinc-600">•</span>
-                  <span className="text-amber-400 font-semibold">{stats.empates}E</span>
-                  <span className="text-zinc-600">•</span>
-                  <span className="text-rose-400 font-semibold">{stats.derrotas}D</span>
+                <div className="mt-2.5 flex items-center justify-between gap-2 text-xs tabular-nums relative">
+                  <div className="flex items-center gap-2">
+                    <span className="text-emerald-400 font-semibold">{stats.vitorias}V</span>
+                    <span className="text-zinc-600">•</span>
+                    <span className="text-amber-400 font-semibold">{stats.empates}E</span>
+                    <span className="text-zinc-600">•</span>
+                    <span className="text-rose-400 font-semibold">{stats.derrotas}D</span>
+                  </div>
+                  {formaRecente.length > 0 && (
+                    <div className="flex items-center gap-1" title="Forma recente (mais antigo → mais recente)">
+                      {formaRecente.map((j) => {
+                        const cls =
+                          j.resultado === 'V'
+                            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                            : j.resultado === 'E'
+                            ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                            : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+                        return (
+                          <span
+                            key={`forma-${j.id}`}
+                            title={`${j.adversario} (${j.gols_vasco}×${j.gols_adversario})`}
+                            className={`w-4 h-4 rounded text-[9px] font-extrabold border flex items-center justify-center ${cls}`}
+                          >
+                            {j.resultado}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               </div>
 
-              <div className="lg:col-span-4 relative overflow-hidden bg-[#141414] border border-[#D4AF37]/25 rounded-2xl p-4 sm:p-5">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -right-12 -top-6 w-40 h-48 bg-white opacity-[0.03] rotate-12"
-                />
-                <img
-                  src="/cruz-de-malta.png"
-                  alt=""
-                  aria-hidden="true"
-                  className="w-20 h-20 object-contain opacity-[0.06] absolute right-2 bottom-1 pointer-events-none select-none"
-                />
+              <div className="lg:col-span-4 relative overflow-hidden card-elevated vasco-sash border border-[#D4AF37]/30 rounded-2xl p-4 sm:p-5">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2 relative">
                   <span>APROVEITAMENTO</span>
                   <Trophy className="w-4 h-4 text-[#D4AF37]" />
                 </div>
-                <div className="text-3xl sm:text-4xl font-extrabold text-[#D4AF37] tabular-nums relative">
+                <div className="font-display led-scoreboard text-4xl sm:text-5xl font-extrabold text-[#D4AF37] tabular-nums relative leading-none">
                   {stats.aproveitamento_percentual}%
                 </div>
                 {/* Barra segmentada V/E/D */}
@@ -1136,27 +1277,33 @@ export default function App() {
                 ) : null}
               </div>
 
-              <div className="lg:col-span-2 relative overflow-hidden bg-[#141414] border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-                <CheckCircle2 className="w-16 h-16 text-emerald-400 opacity-[0.04] absolute -right-2 -bottom-2 pointer-events-none" />
+              <div className="lg:col-span-2 relative overflow-hidden card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2">
                   <span>SALDO</span>
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                 </div>
-                <div className="text-3xl font-extrabold text-white tabular-nums">
+                <div
+                  className={`font-display text-4xl font-extrabold tabular-nums leading-none ${
+                    stats.saldo_gols > 0
+                      ? 'text-emerald-400'
+                      : stats.saldo_gols < 0
+                      ? 'text-rose-400'
+                      : 'text-white'
+                  }`}
+                >
                   {stats.saldo_gols > 0 ? `+${stats.saldo_gols}` : stats.saldo_gols}
                 </div>
-                <div className="mt-2 text-xs text-zinc-400 tabular-nums">
+                <div className="mt-2.5 text-xs text-zinc-400 tabular-nums">
                   {stats.gols_pro} pró • {stats.gols_contra} contra
                 </div>
               </div>
 
-              <div className="lg:col-span-3 relative overflow-hidden bg-[#141414] border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-                <Wallet className="w-16 h-16 text-white opacity-[0.04] absolute -right-2 -bottom-2 pointer-events-none" />
+              <div className="lg:col-span-3 relative overflow-hidden card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2 gap-2">
                   <span>VALOR GASTO COM INGRESSOS</span>
                   <Wallet className="w-4 h-4 text-zinc-300 shrink-0" />
                 </div>
-                <div className="text-2xl font-extrabold text-white truncate tabular-nums">
+                <div className="font-display text-3xl font-extrabold text-white truncate tabular-nums leading-none">
                   {formatarMoeda(stats.investimento_total)}
                 </div>
                 <div className="mt-2 text-xs text-zinc-400 tabular-nums">
@@ -1169,100 +1316,142 @@ export default function App() {
           );
         })()}
 
-        {/* Linha de Micro-KPIs Secundários */}
-        {abaAtiva === 'estatisticas' && stats && stats.total_jogos > 0 && (
-          <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-            <div className="bg-[#141414] border border-zinc-800/80 rounded-xl px-4 py-3">
-              <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
-                Média de Gols / Jogo
-              </div>
-              <div className="text-sm font-bold text-white mt-1 tabular-nums">
-                {stats.media_gols_pro ?? 0} pró •{' '}
-                <span className="text-zinc-400">{stats.media_gols_contra ?? 0} contra</span>
-              </div>
-            </div>
 
-            <div className="bg-[#141414] border border-zinc-800/80 rounded-xl px-4 py-3">
-              <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
-                Clean Sheets / Em Branco
-              </div>
-              <div className="text-sm font-bold text-emerald-400 mt-1 tabular-nums">
-                {stats.clean_sheets ?? 0} sem sofrer ({stats.clean_sheets_pct ?? 0}%)
-              </div>
-              <div className="text-[11px] text-zinc-500 tabular-nums">
-                {stats.jogos_sem_marcar ?? 0} sem marcar ({stats.jogos_sem_marcar_pct ?? 0}%)
-              </div>
-            </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                setJogosModal({
-                  titulo: "Gols no Finalzinho (80'+)",
-                  subtitulo: `${pluralJogos(jogosApos80.length)} com gol do Vasco após os 35' do 2ºT`,
-                  destacarMinuto80: true,
-                  jogos: jogosApos80
-                })
-              }
-              className="text-left bg-[#141414] border border-zinc-800/80 hover:border-amber-500/40 rounded-xl px-4 py-3 transition cursor-pointer"
-            >
-              <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
-                Gols no Finalzinho (80&apos;+)
+        {/* Faixa de Micro-KPIs estilo transmissão de TV */}
+        {abaAtiva === 'estatisticas' && stats && stats.total_jogos > 0 && (() => {
+          const mediaPro = stats.media_gols_pro ?? 0;
+          const mediaContra = stats.media_gols_contra ?? 0;
+          const somaMedias = mediaPro + mediaContra;
+          const pctPro = somaMedias > 0 ? (mediaPro / somaMedias) * 100 : 50;
+          return (
+            <section className="card-elevated border border-zinc-800/90 rounded-2xl grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-zinc-800/80 overflow-hidden">
+              <div className="px-4 py-3.5 flex flex-col justify-between">
+                <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
+                  Média de Gols / Jogo
+                </div>
+                <div className="font-display text-xl font-extrabold text-white mt-1 tabular-nums leading-none">
+                  {mediaPro} <span className="font-sans text-[11px] font-medium text-zinc-400">pró</span> •{' '}
+                  <span className="text-zinc-300">{mediaContra}</span>{' '}
+                  <span className="font-sans text-[11px] font-medium text-zinc-500">contra</span>
+                </div>
+                <div className="mt-2 h-1 w-full rounded-full bg-zinc-800 overflow-hidden flex">
+                  <div style={{ width: `${pctPro}%` }} className="bg-emerald-500 h-full" />
+                  <div style={{ width: `${100 - pctPro}%` }} className="bg-rose-500/80 h-full" />
+                </div>
               </div>
-              <div className="text-sm font-bold text-[#D4AF37] mt-1 tabular-nums">
-                {stats.gols_apos_80 ?? 0} {(stats.gols_apos_80 ?? 0) === 1 ? 'gol' : 'gols'} após 35&apos; 2ºT
-              </div>
-            </button>
 
-            <button
-              type="button"
-              onClick={() =>
-                setJogosModal({
-                  titulo: 'Vitórias de Virada',
-                  subtitulo: `${pluralJogos(vitoriasDeVirada.length)} em que o Vasco saiu atrás e virou`,
-                  jogos: vitoriasDeVirada
-                })
-              }
-              className="text-left bg-[#141414] border border-zinc-800/80 hover:border-amber-500/40 rounded-xl px-4 py-3 transition cursor-pointer"
-            >
-              <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
-                Vitórias de Virada
+              <div className="px-4 py-3.5 flex flex-col justify-between">
+                <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
+                  Clean Sheets / Em Branco
+                </div>
+                <div className="font-display text-xl font-extrabold text-emerald-400 mt-1 tabular-nums leading-none">
+                  {stats.clean_sheets ?? 0}{' '}
+                  <span className="font-sans text-xs font-semibold">
+                    sem sofrer ({stats.clean_sheets_pct ?? 0}%)
+                  </span>
+                </div>
+                <div className="text-[11px] text-zinc-500 mt-1.5 tabular-nums">
+                  {stats.jogos_sem_marcar ?? 0} sem marcar ({stats.jogos_sem_marcar_pct ?? 0}%)
+                </div>
               </div>
-              <div className="text-sm font-bold text-emerald-400 mt-1 tabular-nums">
-                {pluralJogos(vitoriasDeVirada.length)}
-              </div>
-            </button>
 
-            <div className="col-span-2 md:col-span-1 bg-[#141414] border border-zinc-800/80 rounded-xl px-4 py-3">
-              <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
-                Eficiência Financeira
+              <button
+                type="button"
+                onClick={() =>
+                  setJogosModal({
+                    titulo: "Gols no Finalzinho (80'+)",
+                    subtitulo: `${pluralJogos(jogosApos80.length)} com gol do Vasco após os 35' do 2ºT`,
+                    destacarMinuto80: true,
+                    jogos: jogosApos80
+                  })
+                }
+                className="text-left px-4 py-3.5 hover:bg-zinc-900/70 transition cursor-pointer flex flex-col justify-between"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
+                    Gols no Finalzinho
+                  </span>
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30 tabular-nums">
+                    80&apos;+
+                  </span>
+                </div>
+                <div className="font-display text-xl font-extrabold text-[#D4AF37] mt-1 tabular-nums leading-none">
+                  {stats.gols_apos_80 ?? 0}{' '}
+                  <span className="font-sans text-xs font-semibold">
+                    {(stats.gols_apos_80 ?? 0) === 1 ? 'gol' : 'gols'} após 35&apos; 2ºT
+                  </span>
+                </div>
+                <div className="text-[11px] text-zinc-500 mt-1.5">Clique para ver jogos →</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setJogosModal({
+                    titulo: 'Vitórias de Virada',
+                    subtitulo: `${pluralJogos(vitoriasDeVirada.length)} em que o Vasco saiu atrás e virou`,
+                    jogos: vitoriasDeVirada
+                  })
+                }
+                className="text-left px-4 py-3.5 hover:bg-zinc-900/70 transition cursor-pointer flex flex-col justify-between"
+              >
+                <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
+                  Vitórias de Virada
+                </div>
+                <div className="font-display text-xl font-extrabold text-emerald-400 mt-1 tabular-nums leading-none">
+                  {pluralJogos(vitoriasDeVirada.length)}
+                </div>
+                <div className="text-[11px] text-zinc-500 mt-1.5">Clique para ver jogos →</div>
+              </button>
+
+              <div className="col-span-2 md:col-span-1 px-4 py-3.5 flex flex-col justify-between">
+                <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
+                  Eficiência Financeira
+                </div>
+                {stats.investimento_total > 0 ? (
+                  <>
+                    <div className="font-display text-xl font-extrabold text-white mt-1 tabular-nums leading-none">
+                      {formatarMoeda(stats.custo_por_ponto ?? 0)}
+                      <span className="font-sans text-xs font-medium text-zinc-400">/ponto</span>
+                    </div>
+                    <div className="text-[11px] text-zinc-400 mt-1.5 tabular-nums">
+                      {formatarMoeda(stats.custo_por_gol ?? 0)} por gol visto
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-xs text-zinc-500 mt-1">Sem gastos no recorte</div>
+                )}
               </div>
-              {stats.investimento_total > 0 ? (
-                <>
-                  <div className="text-sm font-bold text-white mt-1 tabular-nums">
-                    {formatarMoeda(stats.custo_por_ponto ?? 0)}/ponto
-                  </div>
-                  <div className="text-[11px] text-zinc-400 tabular-nums">
-                    {formatarMoeda(stats.custo_por_gol ?? 0)} por gol visto
-                  </div>
-                </>
-              ) : (
-                <div className="text-xs text-zinc-500 mt-1">Sem gastos no recorte</div>
-              )}
-            </div>
-          </section>
-        )}
+            </section>
+          );
+        })()}
+
+
 
         {/* Desempenho por Estádio */}
         {abaAtiva === 'estatisticas' && stats && Object.keys(stats.por_estadio).length > 0 && (
-          <section className="bg-[#141414] border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3 flex items-center gap-2">
+          <section className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+            <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-200 mb-3 flex items-center gap-2">
+              <span className="w-0.5 h-4 bg-[#D4AF37] rounded-full shrink-0" />
               <MapPin className="w-4 h-4 text-[#D4AF37]" />
               Retrospecto por Estádio
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               {Object.entries(stats.por_estadio).map(([estadio, dados]) => {
                 const aprov = Math.round(((dados.vitorias * 3 + dados.empates) / (dados.jogos * 3)) * 100);
+                const jogosEst = jogosFinalizados.filter((p) => p.estadio === estadio);
+                const golsProEst = jogosEst.reduce((acc, p) => acc + p.gols_vasco, 0);
+                const golsConEst = jogosEst.reduce((acc, p) => acc + p.gols_adversario, 0);
+                const ehCasaPrincipal = stats.estadio_mais_visitado?.nome === estadio;
+                const borderAprov =
+                  aprov > 50
+                    ? 'border-l-emerald-500'
+                    : aprov === 50
+                    ? 'border-l-[#D4AF37]'
+                    : 'border-l-rose-500';
+                const barAprov =
+                  aprov > 50 ? 'bg-emerald-500' : aprov === 50 ? 'bg-[#D4AF37]' : 'bg-rose-500';
                 return (
                   <button
                     key={estadio}
@@ -1271,20 +1460,35 @@ export default function App() {
                       setJogosModal({
                         titulo: estadio,
                         subtitulo: `${pluralJogos(dados.jogos)} • ${dados.vitorias}V • ${dados.empates}E • ${dados.derrotas}D • ${aprov}%`,
-                        jogos: jogosFinalizados.filter((p) => p.estadio === estadio)
+                        jogos: jogosEst
                       })
                     }
-                    className="text-left p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 cursor-pointer"
+                    className={`h-full text-left p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 border-l-4 ${borderAprov} flex flex-col justify-between gap-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 cursor-pointer`}
                   >
-                    <div className="min-w-0 pr-3">
-                      <div className="font-semibold text-sm text-white truncate">{estadio}</div>
-                      <div className="text-xs text-zinc-400 mt-0.5 tabular-nums">
-                        {pluralJogos(dados.jogos)} • {dados.vitorias}V • {dados.empates}E • {dados.derrotas}D
+                    <div className="flex items-start justify-between gap-2 w-full">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="font-semibold text-sm text-white truncate">{estadio}</span>
+                          {ehCasaPrincipal && (
+                            <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30 shrink-0">
+                              Casa Principal
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-zinc-400 mt-0.5 tabular-nums">
+                          {pluralJogos(dados.jogos)} • {dados.vitorias}V • {dados.empates}E • {dados.derrotas}D
+                        </div>
+                        <div className="text-[11px] text-zinc-500 mt-0.5 tabular-nums">
+                          {golsProEst} pró • {golsConEst} contra
+                        </div>
                       </div>
+                      <span className="font-display text-base font-extrabold text-[#D4AF37] bg-[#D4AF37]/10 px-2.5 py-0.5 rounded-lg tabular-nums shrink-0">
+                        {aprov}%
+                      </span>
                     </div>
-                    <span className="text-sm font-bold text-[#D4AF37] bg-[#D4AF37]/10 px-2.5 py-1 rounded-lg tabular-nums shrink-0">
-                      {aprov}%
-                    </span>
+                    <div className="w-full h-1 rounded-full bg-zinc-800 overflow-hidden">
+                      <div style={{ width: `${aprov}%` }} className={`h-full ${barAprov}`} />
+                    </div>
                   </button>
                 );
               })}
@@ -1294,8 +1498,9 @@ export default function App() {
 
         {/* Recordes Pessoais */}
         {abaAtiva === 'estatisticas' && stats && stats.total_jogos > 0 && (
-          <section className="bg-[#141414] border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3 flex items-center gap-2">
+          <section className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+            <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-200 mb-3 flex items-center gap-2">
+              <span className="w-0.5 h-4 bg-[#D4AF37] rounded-full shrink-0" />
               <Award className="w-4 h-4 text-[#D4AF37]" />
               Recordes Pessoais
             </h2>
@@ -1306,10 +1511,10 @@ export default function App() {
                 className="text-left p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 hover:border-amber-500/40 transition cursor-pointer"
               >
                 <div className="text-[11px] text-zinc-400 uppercase font-medium">Maior Sequência Invicta</div>
-                <div className="text-xl font-extrabold text-white mt-1 tabular-nums">
+                <div className="font-display text-2xl font-extrabold text-white mt-1 tabular-nums leading-none">
                   {pluralJogos(stats.maior_sequencia_invicta)}
                 </div>
-                <div className="text-[11px] text-zinc-500 mt-0.5 tabular-nums">
+                <div className="text-[11px] text-zinc-500 mt-1 tabular-nums">
                   Atual: {pluralJogos(stats.sequencia_invicta_atual)}
                 </div>
               </button>
@@ -1320,26 +1525,41 @@ export default function App() {
                 className="text-left p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 hover:border-amber-500/40 transition cursor-pointer"
               >
                 <div className="text-[11px] text-zinc-400 uppercase font-medium">Maior Sequência de Vitórias</div>
-                <div className="text-xl font-extrabold text-emerald-400 mt-1 tabular-nums">
+                <div className="font-display text-2xl font-extrabold text-emerald-400 mt-1 tabular-nums leading-none">
                   {pluralJogos(stats.maior_sequencia_vitorias)}
                 </div>
-                <div className="text-[11px] text-zinc-500 mt-0.5 tabular-nums">
+                <div className="text-[11px] text-zinc-500 mt-1 tabular-nums">
                   Atual: {pluralJogos(stats.sequencia_vitorias_atual)}
                 </div>
               </button>
 
-              <div className="p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800">
+              <div className="card-foil p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800">
                 <div className="text-[11px] text-zinc-400 uppercase font-medium">Maior Vitória</div>
-                {stats.maior_vitoria ? (
-                  <>
-                    <div className="text-xl font-extrabold text-[#D4AF37] mt-1">
-                      {stats.maior_vitoria.placar}
-                    </div>
-                    <div className="text-[11px] text-zinc-400 mt-0.5 truncate">
-                      vs {stats.maior_vitoria.adversario}
-                    </div>
-                  </>
-                ) : (
+                {stats.maior_vitoria ? (() => {
+                  const advLogoMaior = jogosFinalizados.find(
+                    (p) => p.adversario === stats.maior_vitoria?.adversario && p.adversario_logo
+                  )?.adversario_logo;
+                  return (
+                    <>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <img src={VASCO_LOGO_URL} alt="Vasco" className="w-6 h-6 object-contain shrink-0" />
+                        <span className="font-display text-2xl font-extrabold text-[#D4AF37] tabular-nums leading-none">
+                          {stats.maior_vitoria.placar}
+                        </span>
+                        {advLogoMaior && (
+                          <img
+                            src={advLogoMaior}
+                            alt={stats.maior_vitoria.adversario}
+                            className="w-6 h-6 object-contain shrink-0"
+                          />
+                        )}
+                      </div>
+                      <div className="text-[11px] text-zinc-400 mt-1 truncate">
+                        vs {stats.maior_vitoria.adversario}
+                      </div>
+                    </>
+                  );
+                })() : (
                   <div className="text-sm text-zinc-500 mt-1.5">Sem vitórias ainda</div>
                 )}
               </div>
@@ -1351,7 +1571,7 @@ export default function App() {
                     <div className="text-sm font-bold text-white mt-1.5 truncate">
                       {stats.estadio_mais_visitado.nome}
                     </div>
-                    <div className="text-[11px] text-zinc-400 mt-0.5 tabular-nums">
+                    <div className="font-display text-lg font-extrabold text-[#D4AF37] mt-0.5 tabular-nums leading-none">
                       {pluralJogos(stats.estadio_mais_visitado.jogos)}
                     </div>
                   </>
@@ -1368,14 +1588,31 @@ export default function App() {
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
             <div className="space-y-4">
               {Object.keys(stats.por_competicao || {}).length > 0 && (
-                <div className="bg-[#141414] border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3 flex items-center gap-2">
+                <div className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+                  <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-200 mb-3 flex items-center gap-2">
+                    <span className="w-0.5 h-4 bg-[#D4AF37] rounded-full shrink-0" />
                     <Trophy className="w-4 h-4 text-[#D4AF37]" />
                     Retrospecto por Competição
                   </h2>
                   <div className="space-y-2.5">
                     {Object.entries(stats.por_competicao).map(([comp, dados]) => {
                       const aprov = Math.round(((dados.vitorias * 3 + dados.empates) / (dados.jogos * 3)) * 100);
+                      const borderAprov =
+                        aprov > 50
+                          ? 'border-l-emerald-500'
+                          : aprov === 50
+                          ? 'border-l-[#D4AF37]'
+                          : 'border-l-rose-500';
+                      const compLower = comp.toLowerCase();
+                      const borderTaca = compLower.includes('copa do brasil')
+                        ? 'border-t-2 border-t-[#D4AF37]/80'
+                        : compLower.includes('brasileir')
+                        ? 'border-t-2 border-t-sky-400/70'
+                        : compLower.includes('sul-americana') || compLower.includes('libertadores')
+                        ? 'border-t-2 border-t-cyan-400/70'
+                        : compLower.includes('carioca')
+                        ? 'border-t-2 border-t-purple-400/70'
+                        : '';
                       return (
                         <button
                           key={comp}
@@ -1387,7 +1624,7 @@ export default function App() {
                               jogos: jogosFinalizados.filter((p) => p.competicao === comp)
                             })
                           }
-                          className="w-full text-left p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 flex items-center justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 cursor-pointer"
+                          className={`w-full text-left p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 border-l-4 ${borderAprov} ${borderTaca} flex items-center justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 cursor-pointer`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <CompeticaoLogo nome={comp} className="w-7 h-7" />
@@ -1409,12 +1646,33 @@ export default function App() {
                 </div>
               )}
 
-              {stats.por_mando && Object.keys(stats.por_mando).length > 0 && (
-                <div className="bg-[#141414] border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3 flex items-center gap-2">
+              {stats.por_mando && Object.keys(stats.por_mando).length > 0 && (() => {
+                const casa = stats.por_mando['Casa'];
+                const fora = stats.por_mando['Fora'];
+                const aproCasa = casa ? Math.round(((casa.vitorias * 3 + casa.empates) / (casa.jogos * 3)) * 100) : 0;
+                const aproFora = fora ? Math.round(((fora.vitorias * 3 + fora.empates) / (fora.jogos * 3)) * 100) : 0;
+                const somaApro = aproCasa + aproFora;
+                const splitCasa = somaApro > 0 ? (aproCasa / somaApro) * 100 : 50;
+                return (
+                <div className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+                  <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-200 mb-3 flex items-center gap-2">
+                    <span className="w-0.5 h-4 bg-[#D4AF37] rounded-full shrink-0" />
                     <MapPin className="w-4 h-4 text-[#D4AF37]" />
                     Mando de Campo
                   </h2>
+                  {casa && fora && (
+                    <div className="mb-3 bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-2.5">
+                      <div className="flex items-center justify-between text-[11px] font-semibold mb-1.5 tabular-nums">
+                        <span className="text-emerald-400">Casa {aproCasa}%</span>
+                        <span className="text-zinc-500 uppercase text-[9px] tracking-wider">Comparativo</span>
+                        <span className="text-rose-400">Fora {aproFora}%</span>
+                      </div>
+                      <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden flex">
+                        <div style={{ width: `${splitCasa}%` }} className="bg-emerald-500 h-full" />
+                        <div style={{ width: `${100 - splitCasa}%` }} className="bg-rose-500/80 h-full" />
+                      </div>
+                    </div>
+                  )}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     {(['Casa', 'Fora', 'Neutro'] as const)
                       .filter((m) => stats.por_mando?.[m])
@@ -1423,24 +1681,35 @@ export default function App() {
                         const aprov = Math.round(
                           ((dados.vitorias * 3 + dados.empates) / (dados.jogos * 3)) * 100
                         );
+                        const pV = dados.jogos > 0 ? (dados.vitorias / dados.jogos) * 100 : 0;
+                        const pE = dados.jogos > 0 ? (dados.empates / dados.jogos) * 100 : 0;
+                        const pD = dados.jogos > 0 ? (dados.derrotas / dados.jogos) * 100 : 0;
                         return (
                           <div
                             key={mando}
-                            className="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col justify-between gap-1"
+                            className="p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 flex flex-col justify-between gap-1.5"
                           >
                             <div className="flex items-center justify-between">
                               <span className="font-semibold text-xs text-white">{mando}</span>
-                              <span className="text-xs font-bold text-[#D4AF37] tabular-nums">{aprov}%</span>
+                              <span className="font-display text-lg font-extrabold text-[#D4AF37] tabular-nums leading-none">
+                                {aprov}%
+                              </span>
                             </div>
                             <div className="text-[11px] text-zinc-400 tabular-nums">
                               {dados.jogos}j • {dados.vitorias}V • {dados.empates}E • {dados.derrotas}D
+                            </div>
+                            <div className="h-1 w-full rounded-full bg-zinc-800 overflow-hidden flex">
+                              {pV > 0 && <div style={{ width: `${pV}%` }} className="bg-emerald-500 h-full" />}
+                              {pE > 0 && <div style={{ width: `${pE}%` }} className="bg-amber-400 h-full" />}
+                              {pD > 0 && <div style={{ width: `${pD}%` }} className="bg-rose-500 h-full" />}
                             </div>
                           </div>
                         );
                       })}
                   </div>
                 </div>
-              )}
+                );
+              })()}
             </div>
 
             {(stats.ranking_adversarios || []).length > 0 && (() => {
@@ -1592,7 +1861,7 @@ export default function App() {
               const outrosLista = listaExibida.filter((a) => !ehClassicoCarioca(a.adversario));
 
               return (
-                <div className="bg-[#141414] border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+                <div className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
                       <Swords className="w-4 h-4 text-[#D4AF37]" />
@@ -1794,15 +2063,44 @@ export default function App() {
                   return (
                     <div
                       key={cfg.key}
-                      className="bg-[#141414] border border-zinc-800/90 rounded-2xl p-4 sm:p-5 flex flex-col justify-between"
+                      className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5 flex flex-col justify-between"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-3">
-                          <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+                          <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-200 flex items-center gap-2">
+                            <span className="w-0.5 h-4 bg-[#D4AF37] rounded-full shrink-0" />
                             {cfg.icone}
                             {cfg.titulo}
                           </h2>
                         </div>
+
+                        {(cfg.key === 'artilheiros' || cfg.key === 'vistos') && visiveis.length >= 3 && (
+                          <div className="grid grid-cols-3 gap-2 items-end mb-3 pt-1 px-1">
+                            {[
+                              { idxP: 1, pos: '2º', hCls: 'h-8', barCls: 'bg-zinc-400/30 border-zinc-400/50 text-zinc-200' },
+                              { idxP: 0, pos: '1º', hCls: 'h-12', barCls: 'bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#D4AF37]' },
+                              { idxP: 2, pos: '3º', hCls: 'h-6', barCls: 'bg-amber-700/25 border-amber-600/40 text-amber-500' }
+                            ].map((slot) => {
+                              const pItem = visiveis[slot.idxP];
+                              return (
+                                <div key={`podio-${cfg.key}-${slot.pos}`} className="flex flex-col items-center gap-1 min-w-0">
+                                  <JogadorAvatar nome={pItem.jogador} foto={pItem.foto} />
+                                  <span className="text-[11px] font-semibold text-white truncate max-w-full text-center">
+                                    {pItem.jogador.split(' ').slice(-1)[0]}
+                                  </span>
+                                  <span className="text-[10px] font-bold text-zinc-400 tabular-nums">
+                                    {cfg.badgeFn(pItem)}
+                                  </span>
+                                  <div
+                                    className={`w-full ${slot.hCls} rounded-t-lg border border-b-0 flex items-center justify-center font-display text-sm font-extrabold ${slot.barCls}`}
+                                  >
+                                    {slot.pos}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
 
                         {visiveis.length > 0 ? (
                           <div className="space-y-2 max-h-[316px] overflow-y-auto pr-1">
@@ -1810,45 +2108,80 @@ export default function App() {
                               const pct = Math.round((cfg.valorFn(item) / maxVal) * 100);
                               const sub = cfg.subFn(item);
                               const ehArtilheiro = cfg.key === 'artilheiros';
-                              const abrirArtilheiro = () => {
-                                if (!ehArtilheiro) return;
-                                const jogosDoArtilheiro = jogosFinalizados.filter((p) =>
-                                  (p.gols_detalhes?.vasco || []).some(
-                                    (g) =>
-                                      !g.jogador.includes('(GC)') &&
-                                      g.jogador.replace(' (P)', '').trim() === item.jogador
+                              const idsSet = item.partida_ids ? new Set(item.partida_ids) : null;
+                              const jogosJogador = idsSet
+                                ? jogosFinalizados.filter((p) => idsSet.has(p.id))
+                                : ehArtilheiro
+                                ? jogosFinalizados.filter((p) =>
+                                    (p.gols_detalhes?.vasco || []).some(
+                                      (g) =>
+                                        !g.jogador.includes('(GC)') &&
+                                        g.jogador.replace(' (P)', '').trim() === item.jogador
+                                    )
                                   )
-                                );
+                                : [];
+                              const podeClicar = jogosJogador.length > 0;
+                              const abrirJogador = () => {
+                                if (!podeClicar) return;
+                                const subtituloModal =
+                                  cfg.key === 'artilheiros'
+                                    ? `${item.gols || 0} ${(item.gols || 0) === 1 ? 'gol' : 'gols'} em ${pluralJogos(jogosJogador.length)}`
+                                    : cfg.key === 'assistentes'
+                                    ? `${item.assistencias || 0} ${(item.assistencias || 0) === 1 ? 'assistência' : 'assistências'} em ${pluralJogos(jogosJogador.length)}`
+                                    : cfg.key === 'ga'
+                                    ? `${item.total || 0} G+A em ${pluralJogos(jogosJogador.length)}`
+                                    : `${pluralJogos(jogosJogador.length)}${item.aproveitamento !== undefined ? ` • ${item.aproveitamento}% aprov.` : ''}`;
                                 setJogosModal({
-                                  titulo: `Gols de ${item.jogador}`,
-                                  subtitulo: `${item.gols || 0} ${(item.gols || 0) === 1 ? 'gol' : 'gols'} em ${pluralJogos(jogosDoArtilheiro.length)}`,
+                                  titulo: ehArtilheiro ? `Gols de ${item.jogador}` : item.jogador,
+                                  subtitulo: subtituloModal,
                                   logo: item.foto,
-                                  destacarJogador: item.jogador,
-                                  jogos: jogosDoArtilheiro
+                                  destacarJogador: ehArtilheiro ? item.jogador : undefined,
+                                  jogos: jogosJogador
                                 });
                               };
+                              const rankCls =
+                                idx === 0
+                                  ? 'text-[#D4AF37]'
+                                  : idx === 1
+                                  ? 'text-zinc-200'
+                                  : idx === 2
+                                  ? 'text-amber-600'
+                                  : 'text-zinc-500';
+                              const aprovJ = item.aproveitamento;
+                              const aprovJCls =
+                                aprovJ === undefined
+                                  ? ''
+                                  : aprovJ > 50
+                                  ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
+                                  : aprovJ === 50
+                                  ? 'text-[#D4AF37] bg-[#D4AF37]/10 border-[#D4AF37]/30'
+                                  : 'text-rose-400 bg-rose-500/10 border-rose-500/30';
 
                               return (
                                 <div
                                   key={item.jogador}
-                                  onClick={ehArtilheiro ? abrirArtilheiro : undefined}
-                                  role={ehArtilheiro ? 'button' : undefined}
-                                  tabIndex={ehArtilheiro ? 0 : undefined}
+                                  onClick={podeClicar ? abrirJogador : undefined}
+                                  role={podeClicar ? 'button' : undefined}
+                                  tabIndex={podeClicar ? 0 : undefined}
                                   onKeyDown={
-                                    ehArtilheiro
+                                    podeClicar
                                       ? (e) => {
                                           if (e.key === 'Enter' || e.key === ' ') {
                                             e.preventDefault();
-                                            abrirArtilheiro();
+                                            abrirJogador();
                                           }
                                         }
                                       : undefined
                                   }
-                                  title={ehArtilheiro ? `Ver jogos com gols de ${item.jogador}` : undefined}
+                                  title={podeClicar ? `Ver jogos de ${item.jogador}` : undefined}
                                   className={`relative overflow-hidden px-3 py-2 rounded-xl bg-zinc-900/80 border flex items-center justify-between gap-2 text-xs ${
-                                    idx === 0 ? cfg.destaqueCls : 'border-zinc-800'
+                                    idx === 0
+                                      ? `card-foil ${cfg.destaqueCls} border-l-4 ${
+                                          cfg.key === 'artilheiros' ? 'border-l-emerald-500' : 'border-l-[#D4AF37]'
+                                        }`
+                                      : 'border-zinc-800'
                                   } ${
-                                    ehArtilheiro
+                                    podeClicar
                                       ? 'hover:border-amber-500/40 transition cursor-pointer'
                                       : ''
                                   }`}
@@ -1860,16 +2193,14 @@ export default function App() {
                                   />
                                   <div className="flex items-center gap-2 min-w-0 relative">
                                     <span
-                                      className={`font-bold w-4 text-center shrink-0 tabular-nums ${
-                                        idx === 0 ? cfg.corNum : 'text-zinc-500'
-                                      }`}
+                                      className={`font-display text-base font-extrabold w-4 text-center shrink-0 tabular-nums ${rankCls}`}
                                     >
                                       {idx + 1}
                                     </span>
                                     <JogadorAvatar nome={item.jogador} foto={item.foto} />
                                     <div className="min-w-0">
                                       <div className="text-white font-medium truncate">{item.jogador}</div>
-                                      <div className="flex items-center gap-1.5 mt-0.5">
+                                      <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                                         {item.posicao && (
                                           <span className="inline-block text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded bg-zinc-800 text-zinc-400 border border-zinc-700/70">
                                             {item.posicao}
@@ -1880,11 +2211,19 @@ export default function App() {
                                             {sub}
                                           </span>
                                         )}
+                                        {cfg.key === 'vistos' && aprovJ !== undefined && (
+                                          <span
+                                            title="Aproveitamento do Vasco com este jogador em campo"
+                                            className={`text-[9px] font-bold px-1.5 py-0.2 rounded border tabular-nums ${aprovJCls}`}
+                                          >
+                                            {aprovJ}% aprov.
+                                          </span>
+                                        )}
                                       </div>
                                     </div>
                                   </div>
                                   <span
-                                    className={`font-bold px-2 py-0.5 rounded-md tabular-nums shrink-0 relative ${cfg.corBadge}`}
+                                    className={`font-display text-sm font-extrabold px-2 py-0.5 rounded-md tabular-nums shrink-0 relative ${cfg.corBadge}`}
                                   >
                                     {cfg.badgeFn(item)}
                                   </span>
@@ -1914,9 +2253,10 @@ export default function App() {
           }
 
           return (
-            <section className="bg-[#141414] border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+            <section className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+                <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-200 flex items-center gap-2">
+                  <span className="w-0.5 h-4 bg-[#D4AF37] rounded-full shrink-0" />
                   <Calendar className="w-4 h-4 text-[#D4AF37]" />
                   Retrospecto Mensal {filtroAno ? `(${filtroAno})` : ''}
                 </h2>
@@ -1951,6 +2291,13 @@ export default function App() {
                     });
                   };
 
+                  const qtdV = jogosMes.filter((j) => j.resultado === 'V').length;
+                  const qtdE = jogosMes.filter((j) => j.resultado === 'E').length;
+                  const qtdD = jogosMes.filter((j) => j.resultado === 'D').length;
+                  const pMesV = jogosMes.length > 0 ? (qtdV / jogosMes.length) * 100 : 0;
+                  const pMesE = jogosMes.length > 0 ? (qtdE / jogosMes.length) * 100 : 0;
+                  const pMesD = jogosMes.length > 0 ? (qtdD / jogosMes.length) * 100 : 0;
+
                   return (
                     <button
                       key={nomeMes}
@@ -1958,7 +2305,7 @@ export default function App() {
                       disabled={!temJogos}
                       onClick={abrirMes}
                       title={temJogos ? `Ver ${pluralJogos(jogosMes.length)} em ${nomeMes}` : `${nomeMes}: 0 jogos`}
-                      className={`bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-2 flex flex-col items-center gap-2 min-h-[68px] transition ${
+                      className={`bg-zinc-900/60 border border-zinc-800/80 rounded-xl p-2 flex flex-col items-center justify-between gap-2 min-h-[74px] transition ${
                         temJogos
                           ? 'hover:border-amber-500/50 hover:bg-zinc-900 cursor-pointer'
                           : 'opacity-70 cursor-default'
@@ -1981,17 +2328,313 @@ export default function App() {
                             return (
                               <span
                                 key={`${j.data_jogo}-${jIdx}`}
-                                title={`${formatarData(j.data_jogo)} • Vasco ${j.placar} ${j.adversario} (${j.estadio})`}
-                                className={`w-3.5 h-3.5 rounded-sm border ${cor}`}
-                              />
+                                className="relative group/sq inline-flex"
+                              >
+                                <span className={`w-3.5 h-3.5 rounded-sm border ${cor}`} />
+                                <span className="pointer-events-none opacity-0 group-hover/sq:opacity-100 transition-opacity duration-150 absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-30 w-44 bg-zinc-950 border border-zinc-700 rounded-xl p-2 shadow-2xl text-left">
+                                  <span className="block text-[10px] text-zinc-400 tabular-nums">
+                                    {formatarData(j.data_jogo)}
+                                  </span>
+                                  <span className="block text-[11px] font-bold text-white truncate mt-0.5">
+                                    Vasco {j.placar} {j.adversario}
+                                  </span>
+                                  <span className="block text-[10px] text-zinc-500 truncate">
+                                    {j.estadio}
+                                  </span>
+                                </span>
+                              </span>
                             );
                           })
                         )}
                       </div>
+                      {temJogos && (
+                        <div className="w-full h-1 rounded-full bg-zinc-800 overflow-hidden flex">
+                          {pMesV > 0 && <div style={{ width: `${pMesV}%` }} className="bg-emerald-500 h-full" />}
+                          {pMesE > 0 && <div style={{ width: `${pMesE}%` }} className="bg-amber-400 h-full" />}
+                          {pMesD > 0 && <div style={{ width: `${pMesD}%` }} className="bg-rose-500 h-full" />}
+                        </div>
+                      )}
                     </button>
                   );
                 })}
               </div>
+            </section>
+          );
+        })()}
+
+        {/* Placar Mais Comum (#15) + Ingresso Mais Caro & Barato (#17) */}
+        {abaAtiva === 'estatisticas' && jogosFinalizados.length > 0 && (() => {
+          const mapaPlacares = new Map<string, Partida[]>();
+          for (const p of jogosFinalizados) {
+            const chave = `${p.gols_vasco}×${p.gols_adversario}`;
+            const lista = mapaPlacares.get(chave) || [];
+            lista.push(p);
+            mapaPlacares.set(chave, lista);
+          }
+          const topPlacares = Array.from(mapaPlacares.entries())
+            .sort((a, b) => b[1].length - a[1].length)
+            .slice(0, 6);
+
+          const jogosPagos = jogosFinalizados.filter((p) => p.valor_ingresso > 0);
+          const maisCaro = jogosPagos.length > 0
+            ? [...jogosPagos].sort((a, b) => b.valor_ingresso - a.valor_ingresso)[0]
+            : null;
+          const maisBarato = jogosPagos.length > 0
+            ? [...jogosPagos].sort((a, b) => a.valor_ingresso - b.valor_ingresso)[0]
+            : null;
+
+          return (
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+                <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-200 mb-3 flex items-center gap-2">
+                  <span className="w-0.5 h-4 bg-[#D4AF37] rounded-full shrink-0" />
+                  <Trophy className="w-4 h-4 text-[#D4AF37]" />
+                  Placar Mais Comum
+                </h2>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                  {topPlacares.map(([placar, lista]) => {
+                    const [gv, ga] = placar.split('×').map(Number);
+                    const cor =
+                      gv > ga
+                        ? 'border-l-emerald-500 text-emerald-400'
+                        : gv === ga
+                        ? 'border-l-[#D4AF37] text-[#D4AF37]'
+                        : 'border-l-rose-500 text-rose-400';
+                    return (
+                      <button
+                        key={placar}
+                        type="button"
+                        onClick={() =>
+                          setJogosModal({
+                            titulo: `Placar ${placar} (Vasco)`,
+                            subtitulo: `${pluralJogos(lista.length)} com este placar`,
+                            jogos: lista
+                          })
+                        }
+                        className={`text-left p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 border-l-4 ${cor.split(' ')[0]} hover:border-amber-500/40 transition cursor-pointer flex items-center justify-between gap-2`}
+                      >
+                        <span className={`font-display text-2xl font-extrabold tabular-nums leading-none ${cor.split(' ')[1]}`}>
+                          {placar}
+                        </span>
+                        <span className="text-[11px] font-semibold text-zinc-400 tabular-nums">
+                          {lista.length}×
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+                <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-200 mb-3 flex items-center gap-2">
+                  <span className="w-0.5 h-4 bg-[#D4AF37] rounded-full shrink-0" />
+                  <Wallet className="w-4 h-4 text-[#D4AF37]" />
+                  Extremos de Ingresso
+                </h2>
+                {jogosPagos.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {maisCaro && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setJogosModal({
+                            titulo: 'Ingresso Mais Caro',
+                            subtitulo: `${formatarMoeda(maisCaro.valor_ingresso)} • ${maisCaro.estadio}`,
+                            jogos: [maisCaro]
+                          })
+                        }
+                        className="text-left p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 border-l-4 border-l-rose-500 hover:border-amber-500/40 transition cursor-pointer"
+                      >
+                        <div className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+                          Mais Caro
+                        </div>
+                        <div className="font-display text-2xl font-extrabold text-rose-400 mt-1 tabular-nums leading-none">
+                          {formatarMoeda(maisCaro.valor_ingresso)}
+                        </div>
+                        <div className="text-xs text-zinc-300 mt-1.5 truncate">
+                          vs {maisCaro.adversario} ({maisCaro.gols_vasco}×{maisCaro.gols_adversario})
+                        </div>
+                        <div className="text-[11px] text-zinc-500 truncate">
+                          {formatarData(maisCaro.data_jogo)} • {maisCaro.estadio}
+                        </div>
+                      </button>
+                    )}
+                    {maisBarato && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setJogosModal({
+                            titulo: 'Ingresso Mais Barato',
+                            subtitulo: `${formatarMoeda(maisBarato.valor_ingresso)} • ${maisBarato.estadio}`,
+                            jogos: [maisBarato]
+                          })
+                        }
+                        className="text-left p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 border-l-4 border-l-emerald-500 hover:border-amber-500/40 transition cursor-pointer"
+                      >
+                        <div className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
+                          Mais Barato
+                        </div>
+                        <div className="font-display text-2xl font-extrabold text-emerald-400 mt-1 tabular-nums leading-none">
+                          {formatarMoeda(maisBarato.valor_ingresso)}
+                        </div>
+                        <div className="text-xs text-zinc-300 mt-1.5 truncate">
+                          vs {maisBarato.adversario} ({maisBarato.gols_vasco}×{maisBarato.gols_adversario})
+                        </div>
+                        <div className="text-[11px] text-zinc-500 truncate">
+                          {formatarData(maisBarato.data_jogo)} • {maisBarato.estadio}
+                        </div>
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <p className="text-xs text-zinc-500">Nenhum ingresso pago registrado neste recorte.</p>
+                )}
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* Evolução por Temporada (#12) + Comparar 2 Anos (#20) */}
+        {abaAtiva === 'estatisticas' && jogosFinalizados.length > 0 && (() => {
+          const porAnoMap = new Map<string, Partida[]>();
+          for (const p of jogosFinalizados) {
+            const ano = p.data_jogo.slice(0, 4);
+            const lista = porAnoMap.get(ano) || [];
+            lista.push(p);
+            porAnoMap.set(ano, lista);
+          }
+          const anosDisp = Array.from(porAnoMap.keys()).sort();
+          if (anosDisp.length === 0) return null;
+
+          const resumoAno = (ano: string) => {
+            const lista = porAnoMap.get(ano) || [];
+            const v = lista.filter((p) => p.resultado === 'V').length;
+            const e = lista.filter((p) => p.resultado === 'E').length;
+            const d = lista.filter((p) => p.resultado === 'D').length;
+            const aprov = lista.length > 0 ? Math.round(((v * 3 + e) / (lista.length * 3)) * 100) : 0;
+            const gasto = lista.reduce((acc, p) => acc + (p.custo_total || 0), 0);
+            const gp = lista.reduce((acc, p) => acc + p.gols_vasco, 0);
+            const gc = lista.reduce((acc, p) => acc + p.gols_adversario, 0);
+            return { ano, jogos: lista.length, v, e, d, aprov, gasto, gp, gc, lista };
+          };
+
+          const selA = anosDisp.includes(compararAnoA) ? compararAnoA : anosDisp[0];
+          const selB = anosDisp.includes(compararAnoB)
+            ? compararAnoB
+            : anosDisp[anosDisp.length - 1];
+          const dadosA = resumoAno(selA);
+          const dadosB = resumoAno(selB);
+
+          return (
+            <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+                <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-200 mb-3 flex items-center gap-2">
+                  <span className="w-0.5 h-4 bg-[#D4AF37] rounded-full shrink-0" />
+                  <Calendar className="w-4 h-4 text-[#D4AF37]" />
+                  Evolução por Temporada
+                </h2>
+                <div className="space-y-2.5">
+                  {anosDisp.map((ano) => {
+                    const r = resumoAno(ano);
+                    const barCor =
+                      r.aprov > 50 ? 'bg-emerald-500' : r.aprov === 50 ? 'bg-[#D4AF37]' : 'bg-rose-500';
+                    return (
+                      <button
+                        key={ano}
+                        type="button"
+                        onClick={() =>
+                          setJogosModal({
+                            titulo: `Temporada ${ano}`,
+                            subtitulo: `${pluralJogos(r.jogos)} • ${r.v}V • ${r.e}E • ${r.d}D • ${r.aprov}%`,
+                            jogos: r.lista
+                          })
+                        }
+                        className="w-full text-left p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 hover:border-amber-500/40 transition cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs mb-1.5">
+                          <span className="font-display text-base font-extrabold text-white tabular-nums">
+                            {ano}
+                          </span>
+                          <span className="text-zinc-400 tabular-nums">
+                            {pluralJogos(r.jogos)} • {r.v}V {r.e}E {r.d}D
+                          </span>
+                          <span className="font-display text-base font-extrabold text-[#D4AF37] tabular-nums">
+                            {r.aprov}%
+                          </span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden">
+                          <div style={{ width: `${r.aprov}%` }} className={`h-full ${barCor}`} />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {anosDisp.length >= 2 && (
+                <div className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-200 flex items-center gap-2">
+                      <span className="w-0.5 h-4 bg-[#D4AF37] rounded-full shrink-0" />
+                      <Swords className="w-4 h-4 text-[#D4AF37]" />
+                      Comparar Temporadas
+                    </h2>
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <select
+                        value={selA}
+                        onChange={(e) => setCompararAnoA(e.target.value)}
+                        className="bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-1 text-white"
+                      >
+                        {anosDisp.map((a) => (
+                          <option key={`ca-${a}`} value={a}>
+                            {a}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="text-zinc-500 font-bold">vs</span>
+                      <select
+                        value={selB}
+                        onChange={(e) => setCompararAnoB(e.target.value)}
+                        className="bg-zinc-900 border border-zinc-800 rounded-lg px-2 py-1 text-white"
+                      >
+                        {anosDisp.map((a) => (
+                          <option key={`cb-${a}`} value={a}>
+                            {a}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    {[dadosA, dadosB].map((d, idx) => (
+                      <div
+                        key={`cmp-${d.ano}-${idx}`}
+                        className="p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 space-y-2"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-display text-xl font-extrabold text-white tabular-nums">
+                            {d.ano}
+                          </span>
+                          <span className="font-display text-xl font-extrabold text-[#D4AF37] tabular-nums">
+                            {d.aprov}%
+                          </span>
+                        </div>
+                        <div className="text-xs text-zinc-400 tabular-nums">
+                          {pluralJogos(d.jogos)} ({d.v}V • {d.e}E • {d.d}D)
+                        </div>
+                        <div className="text-xs text-zinc-300 tabular-nums">
+                          Gols: <span className="font-semibold text-white">{d.gp}</span> pró •{' '}
+                          <span className="font-semibold text-zinc-400">{d.gc}</span> contra
+                        </div>
+                        <div className="text-xs text-zinc-400 tabular-nums">
+                          Gasto: <span className="font-semibold text-white">{formatarMoeda(d.gasto)}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </section>
           );
         })()}
@@ -2067,7 +2710,13 @@ export default function App() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              {partidas.map((p) => {
+              {partidas.map((p, idx) => {
+                const anoAtual = p.data_jogo.slice(0, 4);
+                const mostrarDivisorAno =
+                  idx === 0 || anoAtual !== partidas[idx - 1].data_jogo.slice(0, 4);
+                const qtdAno = mostrarDivisorAno
+                  ? partidas.filter((item) => item.data_jogo.slice(0, 4) === anoAtual).length
+                  : 0;
                 const badge = badgeStatus(p);
                 const borderLeftCls =
                   p.status_jogo === 'agendado'
@@ -2078,6 +2727,16 @@ export default function App() {
                     ? 'border-l-[#D4AF37]'
                     : 'border-l-rose-500';
 
+                const glowCls =
+                  p.status_jogo === 'agendado'
+                    ? ''
+                    : p.resultado === 'V'
+                    ? 'card-glow-V'
+                    : p.resultado === 'E'
+                    ? 'card-glow-E'
+                    : 'card-glow-D';
+
+                const ehHistorico = Number(p.data_jogo.slice(0, 4)) < 2023;
                 const golsMandante = agruparGolsPorJogador(
                   p.mando === 'Fora' ? p.gols_detalhes?.adversario || [] : p.gols_detalhes?.vasco || []
                 );
@@ -2087,10 +2746,24 @@ export default function App() {
                 const temGolsDetalhes = golsMandante.length > 0 || golsVisitante.length > 0;
 
                 return (
-                  <article
-                    key={p.id}
-                    className={`bg-[#141414] border border-zinc-800/90 border-l-4 ${borderLeftCls} rounded-2xl p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 flex flex-col justify-between gap-3`}
-                  >
+                  <Fragment key={p.id}>
+                    {mostrarDivisorAno && (
+                      <div className="md:col-span-2 flex items-center gap-3 pt-2 first:pt-0">
+                        <div className="h-px flex-1 bg-zinc-800/80" />
+                        <span className="font-display text-sm font-bold uppercase tracking-widest text-zinc-400 flex items-center gap-2">
+                          <span className="text-[#D4AF37]">{anoAtual}</span>
+                          <span className="font-sans text-[11px] font-medium text-zinc-500 lowercase">
+                            ({pluralJogos(qtdAno)})
+                          </span>
+                        </span>
+                        <div className="h-px flex-1 bg-zinc-800/80" />
+                      </div>
+                    )}
+                    <article
+                      className={`card-elevated ${glowCls} ${
+                        ehHistorico ? 'ticket-vintage' : ''
+                      } overflow-hidden border border-zinc-800/90 border-l-4 ${borderLeftCls} rounded-2xl p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 flex flex-col justify-between gap-3`}
+                    >
                     <div>
                       <div className="flex items-center justify-between gap-2 text-xs text-zinc-400 mb-2">
                         <div className="flex items-center gap-2 min-w-0">
@@ -2130,7 +2803,7 @@ export default function App() {
                               VS
                             </div>
                           ) : (
-                            <div className="flex items-center gap-2.5 text-2xl font-black tracking-wider shrink-0 tabular-nums px-2">
+                            <div className="font-display led-scoreboard flex items-center gap-2.5 text-3xl font-extrabold tracking-wider shrink-0 tabular-nums px-2">
                               <span className={p.mando === 'Fora' ? 'text-zinc-400' : 'text-white'}>
                                 {p.mando === 'Fora' ? p.gols_adversario : p.gols_vasco}
                               </span>
@@ -2155,30 +2828,36 @@ export default function App() {
 
                         {/* Autores dos gols agrupados */}
                         {temGolsDetalhes && (
-                          <div className="mt-3 pt-2.5 border-t border-zinc-800/80 grid grid-cols-2 gap-3 text-[11px] text-zinc-400">
-                            <div className="space-y-1 text-left min-w-0">
-                              {golsMandante.map((g, i) => (
-                                <div key={i} className="flex items-center gap-1.5 truncate">
-                                  <BolaIcon className="w-3 h-3 shrink-0 opacity-75" />
-                                  <span className="truncate">
-                                    {g.jogador}
-                                    {g.minutos.length > 0 ? ` (${g.minutos.join(', ')})` : ''}
-                                  </span>
-                                </div>
-                              ))}
+                          <>
+                            <div className="mt-3 pt-2.5 border-t border-zinc-800/80 grid grid-cols-2 gap-3 text-[11px] text-zinc-400">
+                              <div className="space-y-1 text-left min-w-0">
+                                {golsMandante.map((g, i) => (
+                                  <div key={i} className="flex items-center gap-1.5 truncate">
+                                    <BolaIcon className="w-3 h-3 shrink-0 opacity-75" />
+                                    <span className="truncate">
+                                      {g.jogador}
+                                      {g.minutos.length > 0 ? ` (${g.minutos.join(', ')})` : ''}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                              <div className="space-y-1 text-right min-w-0">
+                                {golsVisitante.map((g, i) => (
+                                  <div key={i} className="flex items-center justify-end gap-1.5 truncate">
+                                    <BolaIcon className="w-3 h-3 shrink-0 opacity-75" />
+                                    <span className="truncate">
+                                      {g.jogador}
+                                      {g.minutos.length > 0 ? ` (${g.minutos.join(', ')})` : ''}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
                             </div>
-                            <div className="space-y-1 text-right min-w-0">
-                              {golsVisitante.map((g, i) => (
-                                <div key={i} className="flex items-center justify-end gap-1.5 truncate">
-                                  <BolaIcon className="w-3 h-3 shrink-0 opacity-75" />
-                                  <span className="truncate">
-                                    {g.jogador}
-                                    {g.minutos.length > 0 ? ` (${g.minutos.join(', ')})` : ''}
-                                  </span>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
+                            <GolsTimeline
+                              golsVasco={p.gols_detalhes?.vasco || []}
+                              golsAdversario={p.gols_detalhes?.adversario || []}
+                            />
+                          </>
                         )}
                       </div>
 
@@ -2190,7 +2869,7 @@ export default function App() {
                       )}
                     </div>
 
-                    <div className="pt-2.5 border-t border-dashed border-zinc-800 flex items-center justify-between gap-2 text-xs text-zinc-400">
+                    <div className="ticket-divider pt-2.5 flex items-center justify-between gap-2 text-xs text-zinc-400">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
                         <span className="flex items-center gap-1.5 text-zinc-300 truncate">
                           <MapPin className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
@@ -2242,7 +2921,8 @@ export default function App() {
                         )}
                       </div>
                     </div>
-                  </article>
+                    </article>
+                  </Fragment>
                 );
               })}
             </div>
@@ -2660,7 +3340,7 @@ export default function App() {
             className="bg-[#141414] border border-zinc-800 rounded-2xl max-w-6xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="p-4 sm:p-5 border-b border-zinc-800 flex items-center justify-between gap-3">
+            <div className="p-4 sm:p-5 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
                 {jogosModal.logo && (
                   <img
@@ -2676,19 +3356,53 @@ export default function App() {
                   )}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setJogosModal(null)}
-                className="text-zinc-400 hover:text-white cursor-pointer p-1"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-2 ml-auto">
+                <div className="inline-flex bg-zinc-950/90 border border-zinc-800 rounded-xl p-1 gap-1">
+                  {([
+                    ['todos', 'Todos'],
+                    ['V', 'Vitórias'],
+                    ['E', 'Empates'],
+                    ['D', 'Derrotas']
+                  ] as const).map(([val, lbl]) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setModalFiltroResultado(val)}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
+                        modalFiltroResultado === val
+                          ? val === 'V'
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                            : val === 'E'
+                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                            : val === 'D'
+                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                            : 'bg-[#D4AF37] text-black'
+                          : 'text-zinc-400 hover:text-white'
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setJogosModal(null)}
+                  className="text-zinc-400 hover:text-white cursor-pointer p-1"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             <div className="p-4 sm:p-5 overflow-y-auto scrollbar-thin">
-              {jogosModal.jogos.length > 0 ? (
+              {(() => {
+                const jogosModalFiltrados =
+                  modalFiltroResultado === 'todos'
+                    ? jogosModal.jogos
+                    : jogosModal.jogos.filter((p) => p.resultado === modalFiltroResultado);
+                return jogosModalFiltrados.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {jogosModal.jogos.map((p) => {
+                {jogosModalFiltrados.map((p) => {
                   const badge = badgeStatus(p);
                   const borderLeftCls =
                     p.resultado === 'V'
@@ -2742,7 +3456,7 @@ export default function App() {
                             </span>
                           </div>
 
-                          <div className="text-xl font-black tabular-nums px-2 shrink-0">
+                          <div className="font-display text-2xl font-extrabold tabular-nums px-2 shrink-0">
                             <span className={p.mando === 'Fora' ? 'text-zinc-400' : 'text-white'}>
                               {p.mando === 'Fora' ? p.gols_adversario : p.gols_vasco}
                             </span>
@@ -2832,6 +3546,12 @@ export default function App() {
                             </div>
                           </div>
                         )}
+                        {temGols && (
+                          <GolsTimeline
+                            golsVasco={p.gols_detalhes?.vasco || []}
+                            golsAdversario={p.gols_detalhes?.adversario || []}
+                          />
+                        )}
                       </div>
                       </div>
 
@@ -2853,7 +3573,8 @@ export default function App() {
                 <p className="text-xs text-zinc-500 text-center py-6">
                   Nenhum jogo encontrado para este recorte.
                 </p>
-              )}
+              );
+              })()}
             </div>
           </div>
         </div>

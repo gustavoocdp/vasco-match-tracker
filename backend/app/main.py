@@ -497,12 +497,17 @@ def obter_estatisticas(
     gols_por_jogador: dict[str, int] = {}
     assists_por_jogador: dict[str, int] = {}
     info_por_jogador: dict[str, dict] = {}
+    partidas_por_jogador: dict[str, list[int]] = {}
+    pontos_por_jogador: dict[str, int] = {}
+    partidas_gol_por_jogador: dict[str, list[int]] = {}
+    partidas_ast_por_jogador: dict[str, list[int]] = {}
     gols_apos_80 = 0
 
     for p in finalizadas_presentes:
         _acumular_grupo(por_estadio, _normalizar_estadio(p.estadio), p)
         _acumular_grupo(por_competicao, p.competicao, p)
         _acumular_grupo(por_mando, p.mando, p)
+        pts_p = 3 if p.gols_vasco > p.gols_adversario else (1 if p.gols_vasco == p.gols_adversario else 0)
 
         if p.gols_detalhes:
             try:
@@ -516,6 +521,10 @@ def obter_estatisticas(
 
             for nome in det.get("elenco_vasco") or []:
                 jogos_por_jogador[nome] = jogos_por_jogador.get(nome, 0) + 1
+                pontos_por_jogador[nome] = pontos_por_jogador.get(nome, 0) + pts_p
+                lista_p = partidas_por_jogador.setdefault(nome, [])
+                if p.id not in lista_p:
+                    lista_p.append(p.id)
 
             for nome in det.get("titulares_vasco") or []:
                 titulares_por_jogador[nome] = titulares_por_jogador.get(nome, 0) + 1
@@ -534,12 +543,18 @@ def obter_estatisticas(
                     continue
                 nome_limpo = nome_gol.replace(" (P)", "").strip()
                 gols_por_jogador[nome_limpo] = gols_por_jogador.get(nome_limpo, 0) + 1
+                lista_g = partidas_gol_por_jogador.setdefault(nome_limpo, [])
+                if p.id not in lista_g:
+                    lista_g.append(p.id)
 
             for ast in det.get("assistencias_vasco") or []:
                 nome_ast = (ast.get("jogador") or "").strip()
                 qtd_ast = int(ast.get("assistencias") or 0)
                 if nome_ast and qtd_ast > 0:
                     assists_por_jogador[nome_ast] = assists_por_jogador.get(nome_ast, 0) + qtd_ast
+                    lista_a = partidas_ast_por_jogador.setdefault(nome_ast, [])
+                    if p.id not in lista_a:
+                        lista_a.append(p.id)
 
         adv = p.adversario
         if adv not in adversarios_map:
@@ -631,7 +646,15 @@ def obter_estatisticas(
         foto = meta_365.get("foto") or meta_espn.get("foto")
         jogos_j = jogos_por_jogador.get(nome, 0)
         media = round(valor / jogos_j, 2) if jogos_j > 0 else 0.0
-        return {"posicao": posicao, "foto": foto, "jogos_em_campo": jogos_j, "media_por_jogo": media}
+        aprov_j = round((pontos_por_jogador.get(nome, 0) / (jogos_j * 3)) * 100) if jogos_j > 0 else 0
+        return {
+            "posicao": posicao,
+            "foto": foto,
+            "jogos_em_campo": jogos_j,
+            "media_por_jogo": media,
+            "aproveitamento": aprov_j,
+            "partida_ids": partidas_por_jogador.get(nome, []),
+        }
 
     jogadores_mais_vistos = [
         {
@@ -644,11 +667,21 @@ def obter_estatisticas(
         for nome, qtd in top_vistos_raw
     ]
     artilheiros_vasco = [
-        {"jogador": nome, "gols": qtd, **_meta_jogador(nome, qtd)}
+        {
+            "jogador": nome,
+            "gols": qtd,
+            **_meta_jogador(nome, qtd),
+            "partida_ids": partidas_gol_por_jogador.get(nome, []),
+        }
         for nome, qtd in top_art_raw
     ]
     assistencias_vasco = [
-        {"jogador": nome, "assistencias": qtd, **_meta_jogador(nome, qtd)}
+        {
+            "jogador": nome,
+            "assistencias": qtd,
+            **_meta_jogador(nome, qtd),
+            "partida_ids": partidas_ast_por_jogador.get(nome, []),
+        }
         for nome, qtd in top_ast_raw
     ]
     participacoes_gols = [
@@ -658,6 +691,7 @@ def obter_estatisticas(
             "assistencias": assists_por_jogador.get(nome, 0),
             "total": gols_por_jogador.get(nome, 0) + assists_por_jogador.get(nome, 0),
             **_meta_jogador(nome, gols_por_jogador.get(nome, 0) + assists_por_jogador.get(nome, 0)),
+            "partida_ids": list(dict.fromkeys(partidas_gol_por_jogador.get(nome, []) + partidas_ast_por_jogador.get(nome, []))),
         }
         for nome in top_ga_raw
     ]
