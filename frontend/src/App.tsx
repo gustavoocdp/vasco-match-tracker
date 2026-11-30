@@ -2074,34 +2074,6 @@ export default function App() {
                           </h2>
                         </div>
 
-                        {(cfg.key === 'artilheiros' || cfg.key === 'vistos') && visiveis.length >= 3 && (
-                          <div className="grid grid-cols-3 gap-2 items-end mb-3 pt-1 px-1">
-                            {[
-                              { idxP: 1, pos: '2º', hCls: 'h-8', barCls: 'bg-zinc-400/30 border-zinc-400/50 text-zinc-200' },
-                              { idxP: 0, pos: '1º', hCls: 'h-12', barCls: 'bg-[#D4AF37]/20 border-[#D4AF37]/50 text-[#D4AF37]' },
-                              { idxP: 2, pos: '3º', hCls: 'h-6', barCls: 'bg-amber-700/25 border-amber-600/40 text-amber-500' }
-                            ].map((slot) => {
-                              const pItem = visiveis[slot.idxP];
-                              return (
-                                <div key={`podio-${cfg.key}-${slot.pos}`} className="flex flex-col items-center gap-1 min-w-0">
-                                  <JogadorAvatar nome={pItem.jogador} foto={pItem.foto} />
-                                  <span className="text-[11px] font-semibold text-white truncate max-w-full text-center">
-                                    {pItem.jogador.split(' ').slice(-1)[0]}
-                                  </span>
-                                  <span className="text-[10px] font-bold text-zinc-400 tabular-nums">
-                                    {cfg.badgeFn(pItem)}
-                                  </span>
-                                  <div
-                                    className={`w-full ${slot.hCls} rounded-t-lg border border-b-0 flex items-center justify-center font-display text-sm font-extrabold ${slot.barCls}`}
-                                  >
-                                    {slot.pos}
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-
                         {visiveis.length > 0 ? (
                           <div className="space-y-2 max-h-[316px] overflow-y-auto pr-1">
                             {visiveis.map((item, idx) => {
