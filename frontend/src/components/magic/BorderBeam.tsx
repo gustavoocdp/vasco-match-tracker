@@ -1,34 +1,53 @@
+import { useId } from 'react';
+
 interface BorderBeamProps {
   colorFrom?: string;
   colorTo?: string;
-  roundedClass?: string;
+  radiusPx?: number;
+  durationSec?: number;
 }
 
 /**
- * Subtle animated light beam travelling around a card border,
- * inspired by Magic UI's Border Beam.
+ * Perimeter-accurate animated light beam travelling smoothly around any card
+ * regardless of aspect ratio, using SVG pathLength=100 + stroke-dashoffset.
  */
 export function BorderBeam({
-  colorFrom = 'rgba(212, 175, 55, 0.75)',
-  colorTo = 'rgba(255, 243, 196, 0.9)',
-  roundedClass = 'rounded-xl'
+  colorFrom = '#D4AF37',
+  colorTo = '#FFF3C4',
+  radiusPx = 12,
+  durationSec = 5.5
 }: BorderBeamProps) {
+  const gradId = useId();
+
   return (
-    <span
+    <svg
       aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 ${roundedClass} p-[1px] overflow-hidden`}
-      style={{
-        WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-        WebkitMaskComposite: 'xor',
-        maskComposite: 'exclude'
-      }}
+      className="pointer-events-none absolute inset-0 w-full h-full z-20 overflow-visible"
     >
-      <span
-        className="absolute inset-[-100%] animate-[magic-border-spin_5.5s_linear_infinite]"
+      <defs>
+        <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor={colorFrom} stopOpacity="0.15" />
+          <stop offset="50%" stopColor={colorFrom} stopOpacity="0.9" />
+          <stop offset="100%" stopColor={colorTo} stopOpacity="1" />
+        </linearGradient>
+      </defs>
+      <rect
+        x="0.75"
+        y="0.75"
+        width="calc(100% - 1.5px)"
+        height="calc(100% - 1.5px)"
+        rx={radiusPx}
+        ry={radiusPx}
+        fill="none"
+        stroke={`url(#${gradId})`}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        pathLength={100}
+        strokeDasharray="16 84"
         style={{
-          background: `conic-gradient(from 0deg, transparent 0deg 290deg, ${colorFrom} 330deg, ${colorTo} 345deg, transparent 360deg)`
+          animation: `magic-beam-dash ${durationSec}s linear infinite`
         }}
       />
-    </span>
+    </svg>
   );
 }

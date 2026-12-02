@@ -139,6 +139,15 @@ body {
   }
 }
 
+@keyframes magic-beam-dash {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 .animate-fade-slide {
   animation: fadeSlideIn 0.24s ease-out both;
 }

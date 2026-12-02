@@ -4,6 +4,7 @@ interface MagicCardProps {
   children: ReactNode;
   className?: string;
   spotlightColor?: string;
+  beam?: ReactNode;
 }
 
 /**
@@ -13,7 +14,8 @@ interface MagicCardProps {
 export function MagicCard({
   children,
   className = '',
-  spotlightColor = 'rgba(212, 175, 55, 0.09)'
+  spotlightColor = 'rgba(212, 175, 55, 0.09)',
+  beam
 }: MagicCardProps) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -31,6 +33,7 @@ export function MagicCard({
       onMouseMove={handleMouseMove}
       className={`group/magic relative overflow-hidden ${className}`}
     >
+      {beam}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-0 group-hover/magic:opacity-100 transition-opacity duration-300"

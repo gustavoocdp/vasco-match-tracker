@@ -1282,8 +1282,10 @@ export default function App() {
                 </div>
               </MagicCard>
 
-              <MagicCard className="lg:col-span-4 card-elevated border border-[#D4AF37]/30 rounded-2xl p-4 sm:p-5">
-                <BorderBeam roundedClass="rounded-2xl" />
+              <MagicCard
+                className="lg:col-span-4 card-elevated border border-[#D4AF37]/30 rounded-2xl p-4 sm:p-5"
+                beam={<BorderBeam radiusPx={16} />}
+              >
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2 relative">
                   <span>APROVEITAMENTO</span>
                   <Trophy className="w-4 h-4 text-[#D4AF37]" />
@@ -1742,14 +1744,14 @@ export default function App() {
                         ? 'border-t-2 border-t-purple-400/70'
                         : '';
                       const beamColors = compLower.includes('copa do brasil')
-                        ? { from: 'rgba(212, 175, 55, 0.8)', to: 'rgba(255, 243, 196, 0.95)' }
+                        ? { from: '#D4AF37', to: '#FFF3C4' }
                         : compLower.includes('brasileir')
-                        ? { from: 'rgba(56, 189, 248, 0.8)', to: 'rgba(186, 230, 253, 0.95)' }
+                        ? { from: '#38BDF8', to: '#BAE6FD' }
                         : compLower.includes('sul-americana') || compLower.includes('libertadores')
-                        ? { from: 'rgba(34, 211, 238, 0.8)', to: 'rgba(165, 243, 252, 0.95)' }
+                        ? { from: '#22D3EE', to: '#A5F3FC' }
                         : compLower.includes('carioca')
-                        ? { from: 'rgba(192, 132, 252, 0.8)', to: 'rgba(233, 213, 255, 0.95)' }
-                        : { from: 'rgba(212, 175, 55, 0.75)', to: 'rgba(255, 243, 196, 0.9)' };
+                        ? { from: '#C084FC', to: '#E9D5FF' }
+                        : { from: '#D4AF37', to: '#FFF3C4' };
                       return (
                         <button
                           key={comp}
