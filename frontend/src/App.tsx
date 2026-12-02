@@ -37,6 +37,11 @@ import { AnimatedCarousel } from './components/animate-ui/AnimatedCarousel';
 import { MaltaGlyphBackground } from './components/animate-ui/MaltaGlyphBackground';
 import { CountingNumber } from './components/animate-ui/CountingNumber';
 import { AnimatedTooltip } from './components/animate-ui/AnimatedTooltip';
+import { AnimatedDialog } from './components/animate-ui/AnimatedDialog';
+import { ScrollProgress } from './components/animate-ui/ScrollProgress';
+import { AnimatedProgress } from './components/animate-ui/AnimatedProgress';
+import { HighlightText } from './components/animate-ui/HighlightText';
+import { TiltCard } from './components/animate-ui/TiltCard';
 
 interface GolDetalhe {
   jogador: string;
@@ -743,6 +748,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-transparent text-zinc-100 pb-16 relative">
+      <ScrollProgress />
       <MaltaGlyphBackground isDark={temaCamisa === 'negra'} />
       {/* Filete tricolor/dourado vascaíno no topo */}
       <div className="relative z-30 h-[3px] w-full bg-gradient-to-r from-[#C8102E] via-white/80 to-[#D4AF37]" />
@@ -1528,7 +1534,7 @@ export default function App() {
                         </div>
                       )}
                       <div className="w-full h-1 rounded-full bg-zinc-800 overflow-hidden">
-                        <div style={{ width: `${aprov}%` }} className={`h-full ${barAprov}`} />
+                        <AnimatedProgress value={aprov} className={barAprov} />
                       </div>
                     </div>
                   </button>
@@ -1595,7 +1601,7 @@ export default function App() {
                       <div className="flex items-center gap-2.5 mt-2 relative">
                         <img src={VASCO_LOGO_URL} alt="Vasco" className="w-7 h-7 object-contain shrink-0" />
                         <span className="font-display text-3xl font-extrabold text-[#D4AF37] tabular-nums leading-none">
-                          {stats.maior_vitoria.placar}
+                          <HighlightText>{stats.maior_vitoria.placar}</HighlightText>
                         </span>
                         {advLogoMaior && (
                           <img
@@ -3010,11 +3016,14 @@ export default function App() {
       </main>
 
       {/* Modal Login Admin */}
-      {modalLoginAberto && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+      <AnimatedDialog
+        open={modalLoginAberto}
+        onClose={() => setModalLoginAberto(false)}
+        contentClassName="max-w-sm w-full"
+      >
           <form
             onSubmit={salvarChaveAdmin}
-            className="bg-[#161616] border border-zinc-800 rounded-2xl max-w-sm w-full p-6 space-y-4"
+            className="bg-[#161616] border border-zinc-800 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-white flex items-center gap-2">
@@ -3047,13 +3056,16 @@ export default function App() {
               Desbloquear Painel
             </button>
           </form>
-        </div>
-      )}
+      </AnimatedDialog>
 
       {/* Modal Check-in Rápido */}
-      {partidaCheckin && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#161616] border border-zinc-800 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 my-8">
+      <AnimatedDialog
+        open={Boolean(partidaCheckin)}
+        onClose={() => setPartidaCheckin(null)}
+        contentClassName="max-w-md w-full my-8"
+      >
+        {partidaCheckin && (
+          <div className="bg-[#161616] border border-zinc-800 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
               <h3 className="font-bold text-white flex items-center gap-2">
                 <Ticket className="w-5 h-5 text-[#D4AF37]" />
@@ -3162,15 +3174,18 @@ export default function App() {
               </div>
             </form>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatedDialog>
 
       {/* Modal Nova Partida (Manual) */}
-      {modalNovoAberto && (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <AnimatedDialog
+        open={modalNovoAberto}
+        onClose={() => setModalNovoAberto(false)}
+        contentClassName="max-w-lg w-full my-8"
+      >
           <form
             onSubmit={handleCriarPartida}
-            className="bg-[#161616] border border-zinc-800 rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 my-8"
+            className="bg-[#161616] border border-zinc-800 rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
               <h3 className="font-bold text-white flex items-center gap-2">
@@ -3323,13 +3338,17 @@ export default function App() {
               {salvando ? 'Salvando...' : 'Salvar Partida'}
             </button>
           </form>
-        </div>
-      )}
+      </AnimatedDialog>
 
       {/* Modal Compartilhar Card (Stories 9:16) */}
-      {modalShareAberto && stats && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="max-w-xs w-full space-y-3 my-4">
+      <AnimatedDialog
+        open={Boolean(modalShareAberto && stats)}
+        onClose={() => setModalShareAberto(false)}
+        overlayClassName="bg-black/85 backdrop-blur-sm p-4"
+        contentClassName="max-w-xs w-full my-4"
+      >
+        {stats && (
+          <div className="max-w-xs w-full space-y-3">
             <div className="flex items-center justify-between text-xs text-zinc-400">
               <span>Resumo de Arquibancada (Stories 9:16)</span>
               <button
@@ -3341,6 +3360,7 @@ export default function App() {
               </button>
             </div>
 
+            <TiltCard>
             <BlurReveal>
             <div className="relative overflow-hidden bg-gradient-to-b from-[#121212] via-[#0B0B0B] to-[#15120A] border border-[#D4AF37]/40 rounded-3xl p-6 aspect-[9/16] flex flex-col justify-between shadow-2xl">
               <div
@@ -3406,6 +3426,7 @@ export default function App() {
               </div>
             </div>
             </BlurReveal>
+            </TiltCard>
 
             <div className="flex justify-center pt-1">
               <CopyButton
@@ -3414,18 +3435,18 @@ export default function App() {
               />
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatedDialog>
 
       {/* Modal Unificado de Lista de Jogos */}
-      {jogosModal && (
-        <div
-          className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={() => setJogosModal(null)}
-        >
+      <AnimatedDialog
+        open={Boolean(jogosModal)}
+        onClose={() => setJogosModal(null)}
+        contentClassName="max-w-6xl w-full"
+      >
+        {jogosModal && (
           <div
             className="bg-[#141414] border border-zinc-800 rounded-2xl max-w-6xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
           >
             <div className="p-4 sm:p-5 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
@@ -3664,8 +3685,8 @@ export default function App() {
               })()}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatedDialog>
     </div>
   );
 }
