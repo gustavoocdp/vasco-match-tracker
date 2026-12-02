@@ -11,6 +11,24 @@
   --win: #10b981;
   --draw: #d4af37;
   --loss: #f43f5e;
+  --in-oklab: ;
+  --gradient-moon-haze:
+    linear-gradient(180deg, rgba(9, 9, 11, 0.46) 0%, rgba(9, 9, 11, 0.6) 100%),
+    radial-gradient(ellipse 90% 45% at 72% 48%, rgba(225, 216, 199, 0.35), transparent 65%),
+    linear-gradient(
+      165deg var(--in-oklab),
+      #3a404e 0%,
+      #a19e99 25%,
+      #e1d8c7 50%,
+      #747883 75%,
+      #222836 100%
+    );
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
 }
 
 html,
@@ -19,13 +37,25 @@ body {
 }
 
 body {
-  background-color: #09090b;
-  background-image:
-    radial-gradient(ellipse 80% 42% at 50% -10%, rgba(212, 175, 55, 0.09), transparent 70%),
-    radial-gradient(ellipse 55% 30% at 88% 0%, rgba(200, 16, 46, 0.06), transparent 65%),
-    radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: 100% 100%, 100% 100%, 24px 24px;
+  position: relative;
+  background-color: #222836;
+  background-image: var(--gradient-moon-haze);
+  background-size: 100% 100%;
   background-attachment: fixed;
+}
+
+/* Film grain overlay (5% lightness) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 180px 180px;
 }
 
 .card-glow-V {
@@ -157,16 +187,18 @@ body {
   animation: fadeSlideIn 0.24s ease-out both;
 }
 
-/* #4: Tema editorial "Branca 1924" (off-white clássico + preto + dourado) */
+/* #4: Tema editorial "Branca 1924" (cards off-white clássico sobre fundo escuro Moon haze) */
 [data-camisa="branca"] body,
-body[data-camisa="branca"],
-[data-camisa="branca"] {
-  background-color: #f4f1ea !important;
-  background-image:
-    radial-gradient(ellipse 80% 42% at 50% -10%, rgba(180, 138, 28, 0.09), transparent 70%),
-    radial-gradient(rgba(17, 17, 20, 0.045) 1px, transparent 1px) !important;
-  background-size: 100% 100%, 24px 24px !important;
-  color: #141417 !important;
+body[data-camisa="branca"] {
+  background-color: #222836 !important;
+  background-image: var(--gradient-moon-haze) !important;
+  background-size: 100% 100% !important;
+  background-attachment: fixed !important;
+  color: #f4f4f5 !important;
+}
+
+[data-camisa="branca"] main h2:not(.card-elevated h2):not(.vasco-sash h2):not([class*="bg-zinc-9"] h2) {
+  color: #f4f4f5 !important;
 }
 
 [data-camisa="branca"] header {
@@ -216,10 +248,14 @@ body[data-camisa="branca"],
   border-color: #ded8cc !important;
 }
 
-[data-camisa="branca"] .text-white:not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not(.bg-black),
+[data-camisa="branca"] .text-white:not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not(.bg-black):not(.canvas-heading),
 [data-camisa="branca"] .text-zinc-100,
 [data-camisa="branca"] .text-zinc-200 {
   color: #141417 !important;
+}
+
+[data-camisa="branca"] .canvas-heading {
+  color: #f4f4f5 !important;
 }
 
 [data-camisa="branca"] .text-zinc-300 {
@@ -232,7 +268,7 @@ body[data-camisa="branca"],
 }
 
 [data-camisa="branca"] .text-\[\#D4AF37\] {
-  color: #9e7412 !important;
+  color: #85610c !important;
 }
 
 [data-camisa="branca"] .text-emerald-400,
@@ -371,4 +407,35 @@ body[data-camisa="branca"],
 
 *::-webkit-scrollbar-thumb:hover {
   background-color: rgba(212, 175, 55, 0.55);
+}
+
+/* Anti-Slop: 8-State Interactive Feedback & Accessibility Focus Rings */
+button,
+[role="button"],
+a[href],
+select,
+input,
+textarea {
+  transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+button:focus-visible,
+[role="button"]:focus-visible,
+a[href]:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #d4af37 !important;
+  outline-offset: 2px;
+}
+
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  transform: scale(0.97);
+  transition-duration: 75ms;
+}
+
+/* Numeric telemetry discipline */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }

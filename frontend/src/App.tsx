@@ -756,17 +756,13 @@ export default function App() {
       <div className="relative z-30 h-[3px] w-full bg-gradient-to-r from-[#C8102E] via-white/80 to-[#D4AF37]" />
 
       {/* Header com Glassmorphism e altura fixa */}
-      <header className="border-b border-zinc-800/80 bg-zinc-950/75 backdrop-blur-xl sticky top-0 z-30 relative overflow-hidden shadow-[0_8px_30px_-15px_rgba(0,0,0,0.9)]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-10 w-[420px] h-28 bg-white opacity-[0.03] -rotate-12"
-        />
+      <header className="border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-xl sticky top-0 z-30 relative overflow-hidden shadow-[0_8px_30px_-15px_rgba(0,0,0,0.9)]">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 relative sm:min-h-[68px]">
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
             <div className="rounded-xl bg-zinc-900/90 border border-zinc-800 shadow-inner p-1.5 sm:p-2 shrink-0">
               <CruzDeMalta className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h1 className="font-display font-extrabold tracking-wide uppercase text-white flex items-center gap-1.5 sm:gap-2 leading-none text-xl sm:text-[26px] whitespace-nowrap">
                 VasCheckin
                 <span className="font-sans text-[10px] font-bold uppercase tracking-widest px-1.5 sm:px-2 py-0.5 rounded bg-[#D4AF37]/15 border border-[#D4AF37]/30">
@@ -835,7 +831,8 @@ export default function App() {
                 <button
                   onClick={sairAdmin}
                   title="Sair do modo Admin"
-                  className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-emerald-400 transition cursor-pointer"
+                  aria-label="Sair do modo Admin"
+                  className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-emerald-400 transition duration-150 cursor-pointer"
                 >
                   <Unlock className="w-4 h-4" />
                 </button>
@@ -937,7 +934,7 @@ export default function App() {
         {aviso && (
           <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-800/70 text-emerald-200 text-sm flex items-center justify-between">
             <span>{aviso}</span>
-            <button onClick={() => setAviso('')} className="text-emerald-400 hover:text-white cursor-pointer">
+            <button onClick={() => setAviso('')} aria-label="Fechar aviso" className="text-emerald-400 hover:text-white cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           </div>
@@ -956,7 +953,7 @@ export default function App() {
             <div className="space-y-2.5">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-base font-bold text-white">Minhas Estatísticas</h2>
+                  <h2 className="canvas-heading text-base sm:text-lg font-bold tracking-tight text-white">Minhas Estatísticas</h2>
                   {stats && (
                     <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 tabular-nums">
                       Exibindo {pluralJogos(stats.total_jogos)}
@@ -2975,7 +2972,7 @@ export default function App() {
                 ]}
               />
             ) : (
-              <h2 className="text-base font-bold text-white">Histórico de Partidas</h2>
+              <h2 className="canvas-heading text-base font-bold text-white">Histórico de Partidas</h2>
             )}
 
             <div className="flex flex-wrap items-center gap-2">
