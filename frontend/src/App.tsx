@@ -21,7 +21,8 @@ import {
   Share2,
   Users,
   Download,
-  Search
+  Search,
+  ArrowLeftRight
 } from 'lucide-react';
 import { PartidasSkeleton, StatsSkeleton } from './components/LoadingSkeleton';
 import { BarsSpinner } from './components/spell/BarsSpinner';
@@ -2627,7 +2628,71 @@ export default function App() {
             const gasto = lista.reduce((acc, p) => acc + (p.custo_total || 0), 0);
             const gp = lista.reduce((acc, p) => acc + p.gols_vasco, 0);
             const gc = lista.reduce((acc, p) => acc + p.gols_adversario, 0);
-            return { ano, jogos: lista.length, v, e, d, aprov, gasto, gp, gc, lista };
+            const saldo = gp - gc;
+            const mediaGp = lista.length > 0 ? gp / lista.length : 0;
+            const ticketMedio = lista.length > 0 ? gasto / lista.length : 0;
+            const custoPorVitoria = v > 0 ? gasto / v : 0;
+            const cleanSheets = lista.filter((p) => p.gols_adversario === 0).length;
+            const cleanSheetsPct =
+              lista.length > 0 ? Math.round((cleanSheets / lista.length) * 100) : 0;
+
+            const ordenados = [...lista].sort(
+              (a, b) => new Date(a.data_jogo).getTime() - new Date(b.data_jogo).getTime()
+            );
+            let maiorInvicta = 0;
+            let seqAtual = 0;
+            for (const item of ordenados) {
+              if (item.resultado !== 'D') {
+                seqAtual += 1;
+                if (seqAtual > maiorInvicta) maiorInvicta = seqAtual;
+              } else {
+                seqAtual = 0;
+              }
+            }
+
+            const vitoriasLista = lista.filter((p) => p.resultado === 'V');
+            const maiorVitoria =
+              vitoriasLista.length > 0
+                ? vitoriasLista.reduce((best, cur) => {
+                    const diffBest = best.gols_vasco - best.gols_adversario;
+                    const diffCur = cur.gols_vasco - cur.gols_adversario;
+                    if (diffCur !== diffBest) return diffCur > diffBest ? cur : best;
+                    return cur.gols_vasco > best.gols_vasco ? cur : best;
+                  })
+                : null;
+
+            const derrotasLista = lista.filter((p) => p.resultado === 'D');
+            const piorDerrota =
+              derrotasLista.length > 0
+                ? derrotasLista.reduce((worst, cur) => {
+                    const diffWorst = worst.gols_adversario - worst.gols_vasco;
+                    const diffCur = cur.gols_adversario - cur.gols_vasco;
+                    if (diffCur !== diffWorst) return diffCur > diffWorst ? cur : worst;
+                    return cur.gols_adversario > worst.gols_adversario ? cur : worst;
+                  })
+                : null;
+
+            return {
+              ano,
+              jogos: lista.length,
+              v,
+              e,
+              d,
+              aprov,
+              gasto,
+              gp,
+              gc,
+              saldo,
+              mediaGp,
+              ticketMedio,
+              custoPorVitoria,
+              cleanSheets,
+              cleanSheetsPct,
+              maiorInvicta,
+              maiorVitoria,
+              piorDerrota,
+              lista
+            };
           };
 
           const selA = anosDisp.includes(compararAnoA) ? compararAnoA : anosDisp[0];
@@ -2703,7 +2768,18 @@ export default function App() {
                           </option>
                         ))}
                       </select>
-                      <span className="text-zinc-500 font-bold">vs</span>
+                      <button
+                        type="button"
+                        title="Inverter temporadas"
+                        aria-label="Inverter temporadas"
+                        onClick={() => {
+                          setCompararAnoA(selB);
+                          setCompararAnoB(selA);
+                        }}
+                        className="focus-gold p-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-[#D4AF37]/50 text-zinc-400 hover:text-[#D4AF37] transition cursor-pointer"
+                      >
+                        <ArrowLeftRight className="w-3.5 h-3.5" />
+                      </button>
                       <select
                         value={selB}
                         onChange={(e) => setCompararAnoB(e.target.value)}
@@ -2718,32 +2794,162 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
-                    {[dadosA, dadosB].map((d, idx) => (
-                      <div
-                        key={`cmp-${d.ano}-${idx}`}
-                        className="p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 space-y-2"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-display text-xl font-extrabold text-white tabular-nums">
-                            {d.ano}
-                          </span>
-                          <span className="font-display text-xl font-extrabold text-[#D4AF37] tabular-nums">
-                            {d.aprov}%
-                          </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {[dadosA, dadosB].map((d, idx) => {
+                      const outro = idx === 0 ? dadosB : dadosA;
+                      const ehVencedor = d.aprov > outro.aprov;
+                      const diffAprov = d.aprov - outro.aprov;
+                      return (
+                        <div
+                          key={`cmp-${d.ano}-${idx}`}
+                          className={`relative overflow-hidden p-3.5 rounded-xl bg-zinc-900/80 border space-y-2 ${
+                            ehVencedor ? 'border-[#D4AF37]/40' : 'border-zinc-800'
+                          }`}
+                        >
+                          {ehVencedor && <BorderBeam />}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="font-display text-xl font-extrabold text-white tabular-nums">
+                                {d.ano}
+                              </span>
+                              {ehVencedor && (
+                                <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30 shrink-0">
+                                  Melhor
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-baseline gap-1.5 shrink-0">
+                              {diffAprov !== 0 && (
+                                <span
+                                  className={`text-[10px] font-bold tabular-nums ${
+                                    diffAprov > 0 ? 'text-emerald-400' : 'text-rose-400'
+                                  }`}
+                                >
+                                  {diffAprov > 0 ? `+${diffAprov}%` : `${diffAprov}%`}
+                                </span>
+                              )}
+                              <span className="font-display text-xl font-extrabold text-[#D4AF37] tabular-nums">
+                                {d.aprov}%
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="text-xs text-zinc-400 tabular-nums">
+                            {pluralJogos(d.jogos)} ({d.v}V • {d.e}E • {d.d}D)
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] tabular-nums pt-1 border-t border-zinc-800/70">
+                            <div className="text-zinc-300">
+                              Gols: <span className="font-semibold text-white">{d.gp}</span>:{d.gc}{' '}
+                              <span
+                                className={`font-bold ${
+                                  d.saldo > 0
+                                    ? 'text-emerald-400'
+                                    : d.saldo < 0
+                                    ? 'text-rose-400'
+                                    : 'text-zinc-400'
+                                }`}
+                              >
+                                ({d.saldo > 0 ? `+${d.saldo}` : d.saldo})
+                              </span>
+                            </div>
+                            <div className="text-zinc-400 text-right">
+                              Média: <span className="font-semibold text-zinc-200">{d.mediaGp.toFixed(1)}/j</span>
+                            </div>
+                            <div className="text-zinc-400">
+                              Invicta: <span className="font-semibold text-white">{d.maiorInvicta}j</span>
+                            </div>
+                            <div className="text-zinc-400 text-right">
+                              Clean: <span className="font-semibold text-emerald-400">{d.cleanSheets} ({d.cleanSheetsPct}%)</span>
+                            </div>
+                            <div className="text-zinc-400">
+                              Ticket: <span className="font-semibold text-zinc-200">{formatarMoeda(d.ticketMedio)}</span>
+                            </div>
+                            <div className="text-zinc-400 text-right">
+                              Custo/V:{' '}
+                              <span className="font-semibold text-zinc-200">
+                                {d.v > 0 && d.gasto > 0 ? formatarMoeda(d.custoPorVitoria) : '—'}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="pt-1.5 border-t border-zinc-800/70 space-y-0.5 text-[11px] leading-snug">
+                            <div className="flex items-center justify-between gap-2 text-zinc-400">
+                              <span className="shrink-0">Maior vit.:</span>
+                              <span className="font-semibold text-emerald-400 truncate tabular-nums">
+                                {d.maiorVitoria
+                                  ? `${d.maiorVitoria.gols_vasco}×${d.maiorVitoria.gols_adversario} ${d.maiorVitoria.adversario}`
+                                  : '—'}
+                              </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 text-zinc-400">
+                              <span className="shrink-0">Pior der.:</span>
+                              <span className="font-semibold text-rose-400 truncate tabular-nums">
+                                {d.piorDerrota
+                                  ? `${d.piorDerrota.gols_vasco}×${d.piorDerrota.gols_adversario} ${d.piorDerrota.adversario}`
+                                  : '—'}
+                              </span>
+                            </div>
+                          </div>
                         </div>
-                        <div className="text-xs text-zinc-400 tabular-nums">
-                          {pluralJogos(d.jogos)} ({d.v}V • {d.e}E • {d.d}D)
+                      );
+                    })}
+                  </div>
+
+                  {/* Barras Frente a Frente (Face-off Bars) */}
+                  <div className="mt-3 pt-3 border-t border-zinc-800/80 space-y-2.5">
+                    {[
+                      {
+                        label: 'Aproveitamento',
+                        valA: `${dadosA.aprov}%`,
+                        valB: `${dadosB.aprov}%`,
+                        rawA: dadosA.aprov,
+                        rawB: dadosB.aprov
+                      },
+                      {
+                        label: 'Média de Gols Pró',
+                        valA: `${dadosA.mediaGp.toFixed(2)}/j`,
+                        valB: `${dadosB.mediaGp.toFixed(2)}/j`,
+                        rawA: dadosA.mediaGp,
+                        rawB: dadosB.mediaGp
+                      },
+                      {
+                        label: 'Ticket Médio',
+                        valA: formatarMoeda(dadosA.ticketMedio),
+                        valB: formatarMoeda(dadosB.ticketMedio),
+                        rawA: dadosA.ticketMedio,
+                        rawB: dadosB.ticketMedio
+                      }
+                    ].map((row) => {
+                      const total = row.rawA + row.rawB;
+                      const pctA = total > 0 ? (row.rawA / total) * 100 : 50;
+                      const pctB = total > 0 ? 100 - pctA : 50;
+                      return (
+                        <div key={row.label} className="space-y-1">
+                          <div className="flex items-center justify-between text-[11px] tabular-nums">
+                            <span className="font-semibold text-white">
+                              {dadosA.ano}: <span className="text-[#D4AF37]">{row.valA}</span>
+                            </span>
+                            <span className="text-[10px] uppercase tracking-wider text-zinc-500">
+                              {row.label}
+                            </span>
+                            <span className="font-semibold text-white">
+                              <span className="text-sky-400">{row.valB}</span> :{dadosB.ano}
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden flex gap-0.5">
+                            <div
+                              style={{ width: `${pctA}%` }}
+                              className="h-full bg-[#D4AF37] transition-all duration-300"
+                            />
+                            <div
+                              style={{ width: `${pctB}%` }}
+                              className="h-full bg-sky-400/85 transition-all duration-300"
+                            />
+                          </div>
                         </div>
-                        <div className="text-xs text-zinc-300 tabular-nums">
-                          Gols: <span className="font-semibold text-white">{d.gp}</span> pró •{' '}
-                          <span className="font-semibold text-zinc-400">{d.gc}</span> contra
-                        </div>
-                        <div className="text-xs text-zinc-400 tabular-nums">
-                          Gasto: <span className="font-semibold text-white">{formatarMoeda(d.gasto)}</span>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               )}
