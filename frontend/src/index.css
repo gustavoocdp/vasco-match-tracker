@@ -13,6 +13,11 @@
   --loss: #f43f5e;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   background-color: #09090b;
   background-image:

@@ -750,7 +750,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-transparent text-zinc-100 pb-16 relative">
+    <div className="min-h-screen bg-transparent text-zinc-100 pb-16 relative overflow-x-clip">
       <ScrollProgress />
       <MaltaGlyphBackground isDark={temaCamisa === 'negra'} />
       {/* Filete tricolor/dourado vascaíno no topo */}
@@ -928,7 +928,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="relative z-10 max-w-6xl mx-auto px-4 pt-6 space-y-6">
+      <main className="relative z-10 max-w-6xl mx-auto px-3 sm:px-4 pt-6 space-y-6 min-w-0">
         {erro && (
           <div className="p-4 rounded-xl bg-rose-950/50 border border-rose-800 text-rose-200 text-sm">
             {erro}
