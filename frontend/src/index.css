@@ -24,15 +24,15 @@ body {
 }
 
 .card-glow-V {
-  background-image: radial-gradient(circle at 0% 0%, rgba(16, 185, 129, 0.09), transparent 45%);
+  background-image: radial-gradient(ellipse 75% 55% at 50% 22%, rgba(16, 185, 129, 0.10), transparent 72%);
 }
 
 .card-glow-E {
-  background-image: radial-gradient(circle at 0% 0%, rgba(212, 175, 55, 0.09), transparent 45%);
+  background-image: radial-gradient(ellipse 75% 55% at 50% 22%, rgba(212, 175, 55, 0.10), transparent 72%);
 }
 
 .card-glow-D {
-  background-image: radial-gradient(circle at 0% 0%, rgba(244, 63, 94, 0.09), transparent 45%);
+  background-image: radial-gradient(ellipse 75% 55% at 50% 22%, rgba(244, 63, 94, 0.10), transparent 72%);
 }
 
 /* #2: Ingresso histórico pré-2023 com textura sutil de papel térmico */
@@ -130,6 +130,12 @@ body {
   }
   100% {
     transform: translateX(-50%);
+  }
+}
+
+@keyframes magic-border-spin {
+  to {
+    transform: rotate(360deg);
   }
 }
 
@@ -257,7 +263,7 @@ body[data-camisa="branca"],
   letter-spacing: 0.015em;
 }
 
-/* Superfície com profundidade real, textura pontilhada e brilho direcional superior */
+/* Superfície com profundidade real, textura pontilhada, ruído fosco (3%) e brilho direcional superior */
 .card-elevated {
   position: relative;
   background-color: rgba(20, 20, 24, 0.94);
@@ -269,6 +275,16 @@ body[data-camisa="branca"],
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.10),
     0 14px 30px -16px rgba(0, 0, 0, 0.85);
+}
+
+.card-elevated::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .focus-gold:focus-visible {

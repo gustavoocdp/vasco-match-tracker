@@ -42,6 +42,8 @@ import { ScrollProgress } from './components/animate-ui/ScrollProgress';
 import { AnimatedProgress } from './components/animate-ui/AnimatedProgress';
 import { HighlightText } from './components/animate-ui/HighlightText';
 import { TiltCard } from './components/animate-ui/TiltCard';
+import { MagicCard } from './components/magic/MagicCard';
+import { BorderBeam } from './components/magic/BorderBeam';
 
 interface GolDetalhe {
   jogador: string;
@@ -1029,8 +1031,30 @@ export default function App() {
         {abaAtiva === 'estatisticas' && loading && !stats && <StatsSkeleton />}
 
         {abaAtiva === 'estatisticas' && partidas.length > 0 && (
-          <section className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-2 mb-3">
+          <section className="relative overflow-hidden card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+            {/* Dot Pattern com fade radial */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                backgroundImage:
+                  'radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)',
+                backgroundSize: '16px 16px',
+                maskImage: 'radial-gradient(ellipse at center, black 35%, transparent 80%)',
+                WebkitMaskImage:
+                  'radial-gradient(ellipse at center, black 35%, transparent 80%)'
+              }}
+            />
+            {/* Spotlight central âmbar/dourado atrás do card ativo */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(460px circle at 50% 56%, rgba(234, 179, 8, 0.08), transparent 72%)'
+              }}
+            />
+            <div className="relative z-10 flex items-center justify-between gap-2 mb-3">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
                 <Ticket className="w-4 h-4 text-[#D4AF37]" />
                 Últimos Check-ins
@@ -1057,12 +1081,10 @@ export default function App() {
                     : 'border-l-rose-500';
 
                 const glowCls =
-                  p.status_jogo === 'agendado'
-                    ? ''
+                  p.status_jogo === 'agendado' || p.resultado === 'E'
+                    ? 'card-glow-E'
                     : p.resultado === 'V'
                     ? 'card-glow-V'
-                    : p.resultado === 'E'
-                    ? 'card-glow-E'
                     : 'card-glow-D';
 
                 const ehHistorico = Number(p.data_jogo.slice(0, 4)) < 2023;
@@ -1212,7 +1234,7 @@ export default function App() {
               key={`kpi-${filtroAno}-${filtroCompeticao}-${filtroEstadio}`}
               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-4 animate-fade-slide"
             >
-              <div className="lg:col-span-3 relative overflow-hidden card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+              <MagicCard className="lg:col-span-3 card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2 relative">
                   <span>HISTÓRICO IN LOCO</span>
                   <Ticket className="w-4 h-4 text-[#D4AF37]" />
@@ -1258,9 +1280,10 @@ export default function App() {
                     </div>
                   )}
                 </div>
-              </div>
+              </MagicCard>
 
-              <div className="lg:col-span-4 relative overflow-hidden card-elevated border border-[#D4AF37]/30 rounded-2xl p-4 sm:p-5">
+              <MagicCard className="lg:col-span-4 card-elevated border border-[#D4AF37]/30 rounded-2xl p-4 sm:p-5">
+                <BorderBeam roundedClass="rounded-2xl" />
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2 relative">
                   <span>APROVEITAMENTO</span>
                   <Trophy className="w-4 h-4 text-[#D4AF37]" />
@@ -1292,9 +1315,9 @@ export default function App() {
                     </span>
                   </div>
                 ) : null}
-              </div>
+              </MagicCard>
 
-              <div className="lg:col-span-2 relative overflow-hidden card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+              <MagicCard className="lg:col-span-2 card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2">
                   <span>SALDO</span>
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
@@ -1313,9 +1336,9 @@ export default function App() {
                 <div className="mt-2.5 text-xs text-zinc-400 tabular-nums">
                   {stats.gols_pro} pró • {stats.gols_contra} contra
                 </div>
-              </div>
+              </MagicCard>
 
-              <div className="lg:col-span-3 relative overflow-hidden card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
+              <MagicCard className="lg:col-span-3 card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2 gap-2">
                   <span>VALOR GASTO COM INGRESSOS</span>
                   <Wallet className="w-4 h-4 text-zinc-300 shrink-0" />
@@ -1331,7 +1354,7 @@ export default function App() {
                     ? `Média de ${formatarMoeda(stats.ticket_medio)}/jogo`
                     : 'Nenhum gasto registrado'}
                 </div>
-              </div>
+              </MagicCard>
             </section>
           );
         })()}
@@ -1376,6 +1399,7 @@ export default function App() {
                 </div>
               </div>
 
+              <MagicCard className="h-full" spotlightColor="rgba(212, 175, 55, 0.10)">
               <button
                 type="button"
                 onClick={() =>
@@ -1386,7 +1410,7 @@ export default function App() {
                     jogos: jogosApos80
                   })
                 }
-                className="text-left px-4 py-3.5 hover:bg-zinc-900/70 transition cursor-pointer flex flex-col justify-between"
+                className="w-full h-full text-left px-4 py-3.5 hover:bg-zinc-900/50 transition cursor-pointer flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
@@ -1404,7 +1428,9 @@ export default function App() {
                 </div>
                 <div className="text-[11px] text-zinc-500 mt-1.5">Clique para ver jogos →</div>
               </button>
+              </MagicCard>
 
+              <MagicCard className="h-full" spotlightColor="rgba(16, 185, 129, 0.10)">
               <button
                 type="button"
                 onClick={() =>
@@ -1414,7 +1440,7 @@ export default function App() {
                     jogos: vitoriasDeVirada
                   })
                 }
-                className="text-left px-4 py-3.5 hover:bg-zinc-900/70 transition cursor-pointer flex flex-col justify-between"
+                className="w-full h-full text-left px-4 py-3.5 hover:bg-zinc-900/50 transition cursor-pointer flex flex-col justify-between"
               >
                 <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
                   Vitórias de Virada
@@ -1424,6 +1450,7 @@ export default function App() {
                 </div>
                 <div className="text-[11px] text-zinc-500 mt-1.5">Clique para ver jogos →</div>
               </button>
+              </MagicCard>
 
               <div className="col-span-2 md:col-span-1 px-4 py-3.5 flex flex-col justify-between">
                 <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
@@ -1473,8 +1500,12 @@ export default function App() {
                 const barAprov =
                   aprov > 50 ? 'bg-emerald-500' : aprov === 50 ? 'bg-[#D4AF37]' : 'bg-rose-500';
                 return (
-                  <button
+                  <MagicCard
                     key={estadio}
+                    className={`h-full rounded-xl bg-zinc-900/80 border border-zinc-800 border-l-4 ${borderAprov} transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40`}
+                  >
+                  {ehCasaPrincipal && <BorderBeam />}
+                  <button
                     type="button"
                     onClick={() =>
                       setJogosModal({
@@ -1483,7 +1514,7 @@ export default function App() {
                         jogos: jogosEst
                       })
                     }
-                    className={`h-full text-left p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 border-l-4 ${borderAprov} flex flex-col justify-between gap-2.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 cursor-pointer`}
+                    className="w-full h-full text-left p-3.5 flex flex-col justify-between gap-2.5 cursor-pointer"
                   >
                     <div className="flex items-start justify-between gap-2 w-full">
                       <div className="min-w-0">
@@ -1538,6 +1569,7 @@ export default function App() {
                       </div>
                     </div>
                   </button>
+                  </MagicCard>
                 );
               })}
             </div>
@@ -1583,6 +1615,7 @@ export default function App() {
 
               {/* Bento Grid assimétrico em Recordes (Inspora #1) */}
               <div className="col-span-2 relative overflow-hidden card-foil p-4 rounded-xl bg-gradient-to-br from-[#1b1811] via-zinc-900/90 to-zinc-950 border border-[#D4AF37]/30">
+                <BorderBeam />
                 <div className="text-[11px] text-[#D4AF37] uppercase font-semibold tracking-wider">Maior Vitória</div>
                 {stats.maior_vitoria ? (() => {
                   const advLogoMaior = jogosFinalizados.find(
@@ -1708,6 +1741,15 @@ export default function App() {
                         : compLower.includes('carioca')
                         ? 'border-t-2 border-t-purple-400/70'
                         : '';
+                      const beamColors = compLower.includes('copa do brasil')
+                        ? { from: 'rgba(212, 175, 55, 0.8)', to: 'rgba(255, 243, 196, 0.95)' }
+                        : compLower.includes('brasileir')
+                        ? { from: 'rgba(56, 189, 248, 0.8)', to: 'rgba(186, 230, 253, 0.95)' }
+                        : compLower.includes('sul-americana') || compLower.includes('libertadores')
+                        ? { from: 'rgba(34, 211, 238, 0.8)', to: 'rgba(165, 243, 252, 0.95)' }
+                        : compLower.includes('carioca')
+                        ? { from: 'rgba(192, 132, 252, 0.8)', to: 'rgba(233, 213, 255, 0.95)' }
+                        : { from: 'rgba(212, 175, 55, 0.75)', to: 'rgba(255, 243, 196, 0.9)' };
                       return (
                         <button
                           key={comp}
@@ -1719,8 +1761,9 @@ export default function App() {
                               jogos: jogosFinalizados.filter((p) => p.competicao === comp)
                             })
                           }
-                          className={`w-full text-left p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 border-l-4 ${borderAprov} ${borderTaca} flex items-center justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 cursor-pointer`}
+                          className={`relative overflow-hidden w-full text-left p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 border-l-4 ${borderAprov} ${borderTaca} flex items-center justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 cursor-pointer`}
                         >
+                          <BorderBeam colorFrom={beamColors.from} colorTo={beamColors.to} />
                           <div className="flex items-center gap-3 min-w-0">
                             <CompeticaoLogo nome={comp} className="w-7 h-7" />
                             <div>
@@ -2812,12 +2855,10 @@ export default function App() {
                     : 'border-l-rose-500';
 
                 const glowCls =
-                  p.status_jogo === 'agendado'
-                    ? ''
+                  p.status_jogo === 'agendado' || p.resultado === 'E'
+                    ? 'card-glow-E'
                     : p.resultado === 'V'
                     ? 'card-glow-V'
-                    : p.resultado === 'E'
-                    ? 'card-glow-E'
                     : 'card-glow-D';
 
                 const ehHistorico = Number(p.data_jogo.slice(0, 4)) < 2023;
