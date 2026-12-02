@@ -762,19 +762,19 @@ export default function App() {
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-10 w-[420px] h-28 bg-white opacity-[0.03] -rotate-12"
         />
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3 relative min-h-[68px]">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="rounded-xl bg-zinc-900/90 border border-zinc-800 shadow-inner p-2 shrink-0">
-              <CruzDeMalta className="w-8 h-8" />
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 relative sm:min-h-[68px]">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            <div className="rounded-xl bg-zinc-900/90 border border-zinc-800 shadow-inner p-1.5 sm:p-2 shrink-0">
+              <CruzDeMalta className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
-            <div className="min-w-0">
-              <h1 className="font-display font-extrabold tracking-wide uppercase text-white flex items-center gap-2 leading-none text-2xl sm:text-[26px]">
+            <div>
+              <h1 className="font-display font-extrabold tracking-wide uppercase text-white flex items-center gap-1.5 sm:gap-2 leading-none text-xl sm:text-[26px] whitespace-nowrap">
                 VasCheckin
-                <span className="font-sans text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-[#D4AF37]/15 border border-[#D4AF37]/30">
+                <span className="font-sans text-[10px] font-bold uppercase tracking-widest px-1.5 sm:px-2 py-0.5 rounded bg-[#D4AF37]/15 border border-[#D4AF37]/30">
                   <ShimmerText>1898</ShimmerText>
                 </span>
               </h1>
-              <p className="text-[11px] sm:text-xs text-zinc-400 leading-snug mt-0.5 truncate">
+              <p className="hidden sm:block text-[11px] sm:text-xs text-zinc-400 leading-snug mt-0.5 truncate">
                 Diário de Arquibancada: Check-in Pessoal &amp; Análise de Dados • Por{' '}
                 <a
                   href="https://github.com/gustavoocdp"
@@ -788,7 +788,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 h-10 shrink-0">
+          <div className="flex items-center justify-end gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap sm:h-10 shrink-0 ml-auto">
             <ThemeSwitch
               isDark={temaCamisa === 'negra'}
               onToggle={() => setTemaCamisa((t) => (t === 'negra' ? 'branca' : 'negra'))}
@@ -854,11 +854,13 @@ export default function App() {
         </div>
 
         {/* Navegação principal + Sticky Mini-Header (Animate UI Tabs) */}
-        <div className="max-w-6xl mx-auto px-4 pb-3 h-12 flex items-center justify-between gap-2 relative">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 pb-2.5 sm:pb-3 min-h-11 sm:h-12 flex items-center justify-between gap-2 relative">
           <AnimatedTabs
             layoutId="tabs-principal"
             value={abaAtiva}
             onChange={setAbaAtiva}
+            className="!flex-nowrap overflow-x-auto max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            buttonClassName="!px-2.5 sm:!px-3.5 whitespace-nowrap shrink-0"
             items={[
               {
                 value: 'estatisticas',
