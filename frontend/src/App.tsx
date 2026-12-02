@@ -21,10 +21,22 @@ import {
   Share2,
   Users,
   Download,
-  Search,
-  Sun,
-  Moon
+  Search
 } from 'lucide-react';
+import { PartidasSkeleton, StatsSkeleton } from './components/LoadingSkeleton';
+import { BarsSpinner } from './components/spell/BarsSpinner';
+import { ShimmerText } from './components/spell/ShimmerText';
+import { FallbackAvatar } from './components/spell/FallbackAvatar';
+import { CopyButton } from './components/spell/CopyButton';
+import { BlurReveal } from './components/spell/BlurReveal';
+import { LogosMarquee } from './components/spell/LogosMarquee';
+import { FlowButton } from './components/spell/FlowButton';
+import { AnimatedTabs } from './components/animate-ui/AnimatedTabs';
+import { ThemeSwitch } from './components/animate-ui/ThemeSwitch';
+import { AnimatedCarousel } from './components/animate-ui/AnimatedCarousel';
+import { MaltaGlyphBackground } from './components/animate-ui/MaltaGlyphBackground';
+import { CountingNumber } from './components/animate-ui/CountingNumber';
+import { AnimatedTooltip } from './components/animate-ui/AnimatedTooltip';
 
 interface GolDetalhe {
   jogador: string;
@@ -239,13 +251,6 @@ function BolaIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
 
 function JogadorAvatar({ nome, foto }: { nome: string; foto?: string | null }) {
   const [erro, setErro] = useState(false);
-  const iniciais = nome
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join('')
-    .toUpperCase();
 
   return (
     <div className="w-9 h-9 rounded-full overflow-hidden bg-zinc-800 border border-zinc-700/80 shrink-0 flex items-center justify-center">
@@ -257,7 +262,7 @@ function JogadorAvatar({ nome, foto }: { nome: string; foto?: string | null }) {
           className="w-full h-full object-cover object-top"
         />
       ) : (
-        <span className="text-xs font-bold text-zinc-300">{iniciais}</span>
+        <FallbackAvatar name={nome} />
       )}
     </div>
   );
@@ -737,82 +742,56 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-transparent text-zinc-100 pb-16">
+    <div className="min-h-screen bg-transparent text-zinc-100 pb-16 relative">
+      <MaltaGlyphBackground isDark={temaCamisa === 'negra'} />
       {/* Filete tricolor/dourado vascaíno no topo */}
-      <div className="h-[3px] w-full bg-gradient-to-r from-[#C8102E] via-white/80 to-[#D4AF37]" />
+      <div className="relative z-30 h-[3px] w-full bg-gradient-to-r from-[#C8102E] via-white/80 to-[#D4AF37]" />
 
-      {/* Header com Glassmorphism e modo compacto ao rolar */}
-      <header className="border-b border-zinc-800/80 bg-zinc-950/75 backdrop-blur-xl sticky top-0 z-30 relative overflow-hidden shadow-[0_8px_30px_-15px_rgba(0,0,0,0.9)] transition-all duration-200">
+      {/* Header com Glassmorphism e altura fixa */}
+      <header className="border-b border-zinc-800/80 bg-zinc-950/75 backdrop-blur-xl sticky top-0 z-30 relative overflow-hidden shadow-[0_8px_30px_-15px_rgba(0,0,0,0.9)]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -right-24 -top-10 w-[420px] h-28 bg-white opacity-[0.03] -rotate-12"
         />
-        <div
-          className={`max-w-6xl mx-auto px-4 flex items-center justify-between gap-3 relative transition-all duration-200 ${
-            scrolled ? 'py-2' : 'py-4'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <div
-              className={`rounded-xl bg-zinc-900/90 border border-zinc-800 shadow-inner transition-all duration-200 ${
-                scrolled ? 'p-1.5' : 'p-2'
-              }`}
-            >
-              <CruzDeMalta className={`transition-all duration-200 ${scrolled ? 'w-6 h-6' : 'w-8 h-8'}`} />
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3 relative min-h-[68px]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="rounded-xl bg-zinc-900/90 border border-zinc-800 shadow-inner p-2 shrink-0">
+              <CruzDeMalta className="w-8 h-8" />
             </div>
-            <div>
-              <h1
-                className={`font-display font-extrabold tracking-wide uppercase text-white flex items-center gap-2 leading-none transition-all duration-200 ${
-                  scrolled ? 'text-xl sm:text-2xl' : 'text-2xl sm:text-[28px]'
-                }`}
-              >
+            <div className="min-w-0">
+              <h1 className="font-display font-extrabold tracking-wide uppercase text-white flex items-center gap-2 leading-none text-2xl sm:text-[26px]">
                 VasCheckin
-                <span className="font-sans text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30">
-                  1898
+                <span className="font-sans text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-[#D4AF37]/15 border border-[#D4AF37]/30">
+                  <ShimmerText>1898</ShimmerText>
                 </span>
               </h1>
-              {!scrolled && (
-                <p className="text-[11px] sm:text-xs text-zinc-400 leading-snug mt-0.5">
-                  Diário de Arquibancada: Check-in Pessoal &amp; Análise de Dados • Por{' '}
-                  <a
-                    href="https://github.com/gustavoocdp"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-zinc-300 hover:text-[#D4AF37] transition-colors font-medium"
-                  >
-                    @gustavocdp
-                  </a>
-                </p>
-              )}
+              <p className="text-[11px] sm:text-xs text-zinc-400 leading-snug mt-0.5 truncate">
+                Diário de Arquibancada: Check-in Pessoal &amp; Análise de Dados • Por{' '}
+                <a
+                  href="https://github.com/gustavoocdp"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-zinc-300 hover:text-[#D4AF37] transition-colors font-medium"
+                >
+                  @gustavocdp
+                </a>
+              </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setTemaCamisa((t) => (t === 'negra' ? 'branca' : 'negra'))}
-              title={temaCamisa === 'negra' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-              aria-label={temaCamisa === 'negra' ? 'Ativar modo claro' : 'Ativar modo escuro'}
-              className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-[#D4AF37]/40 text-zinc-200 text-xs px-2.5 py-2 rounded-xl transition cursor-pointer"
-            >
-              {temaCamisa === 'negra' ? (
-                <Moon className="w-4 h-4 text-[#D4AF37]" />
-              ) : (
-                <Sun className="w-4 h-4 text-[#D4AF37]" />
-              )}
-              <span className="hidden sm:inline font-medium">
-                {temaCamisa === 'negra' ? 'Escuro' : 'Claro'}
-              </span>
-            </button>
+          <div className="flex items-center gap-2 h-10 shrink-0">
+            <ThemeSwitch
+              isDark={temaCamisa === 'negra'}
+              onToggle={() => setTemaCamisa((t) => (t === 'negra' ? 'branca' : 'negra'))}
+            />
             {abaAtiva === 'estatisticas' && stats && stats.total_jogos > 0 && (
-              <button
+              <FlowButton
                 onClick={() => setModalShareAberto(true)}
                 title="Gerar card para Stories"
-                className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-[#D4AF37]/40 text-zinc-200 text-xs sm:text-sm px-3 py-2 rounded-xl transition cursor-pointer"
               >
                 <Share2 className="w-3.5 h-3.5 text-[#D4AF37]" />
                 <span className="hidden md:inline">Compartilhar</span>
-              </button>
+              </FlowButton>
             )}
             {adminKey ? (
               <>
@@ -830,7 +809,11 @@ export default function App() {
                   title="Buscar jogos atualizados do Vasco"
                   className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-medium text-xs sm:text-sm px-3 py-2 rounded-xl transition cursor-pointer disabled:opacity-50"
                 >
-                  <RefreshCw className={`w-4 h-4 text-[#D4AF37] ${sincronizando ? 'animate-spin' : ''}`} />
+                  {sincronizando ? (
+                    <BarsSpinner size={16} className="text-[#D4AF37]" />
+                  ) : (
+                    <RefreshCw className="w-4 h-4 text-[#D4AF37]" />
+                  )}
                   <span className="hidden sm:inline">{sincronizando ? 'Sincronizando...' : 'Sincronizar'}</span>
                 </button>
                 <button
@@ -861,63 +844,80 @@ export default function App() {
           </div>
         </div>
 
-        {/* Navegação principal (Estatísticas e Check-ins públicos + Fazer Check-in apenas Admin) */}
-        <div className="max-w-6xl mx-auto px-4 pb-3 flex flex-wrap items-center gap-2 relative">
-          <button
-            onClick={() => setAbaAtiva('estatisticas')}
-            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-              abaAtiva === 'estatisticas'
-                ? 'bg-white text-black border-white'
-                : 'bg-zinc-900/80 text-zinc-300 border-zinc-800 hover:border-zinc-700'
-            }`}
-          >
-            Estatísticas
-          </button>
-          <button
-            onClick={() => setAbaAtiva('checkins')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-              abaAtiva === 'checkins'
-                ? 'bg-white text-black border-white'
-                : 'bg-zinc-900/80 text-zinc-300 border-zinc-800 hover:border-zinc-700'
-            }`}
-          >
-            <span>Check-ins</span>
-            {stats && (
-              <span
-                className={`px-1.5 py-0.2 rounded-md text-[10px] font-bold tabular-nums ${
-                  abaAtiva === 'checkins' ? 'bg-black/15 text-black' : 'bg-zinc-800 text-zinc-300'
-                }`}
-              >
-                {stats.total_jogos}
-              </span>
-            )}
-          </button>
-          {adminKey && (
-            <button
-              onClick={() => setAbaAtiva('fazer-checkin')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                abaAtiva === 'fazer-checkin'
-                  ? 'bg-[#D4AF37] text-black border-[#D4AF37]'
-                  : 'bg-zinc-900/80 text-zinc-300 border-zinc-800 hover:border-zinc-700'
-              }`}
-            >
-              <Ticket className="w-3.5 h-3.5" />
-              <span>Fazer Check-in</span>
-              {stats?.total_pendentes !== undefined && (
-                <span
-                  className={`px-1.5 py-0.2 rounded-md text-[10px] font-bold tabular-nums ${
-                    abaAtiva === 'fazer-checkin' ? 'bg-black/20 text-black' : 'bg-[#D4AF37]/15 text-[#D4AF37]'
-                  }`}
-                >
-                  {stats.total_pendentes}
-                </span>
-              )}
-            </button>
+        {/* Navegação principal + Sticky Mini-Header (Animate UI Tabs) */}
+        <div className="max-w-6xl mx-auto px-4 pb-3 h-12 flex items-center justify-between gap-2 relative">
+          <AnimatedTabs
+            layoutId="tabs-principal"
+            value={abaAtiva}
+            onChange={setAbaAtiva}
+            items={[
+              {
+                value: 'estatisticas',
+                label: 'Estatísticas',
+                activeClassName: 'text-black',
+                pillClassName: 'bg-white'
+              },
+              {
+                value: 'checkins',
+                label: (
+                  <>
+                    <span>Check-ins</span>
+                    {stats && (
+                      <span
+                        className={`px-1.5 py-0.2 rounded-md text-[10px] font-bold tabular-nums ${
+                          abaAtiva === 'checkins' ? 'bg-black/15 text-black' : 'bg-zinc-800 text-zinc-300'
+                        }`}
+                      >
+                        {stats.total_jogos}
+                      </span>
+                    )}
+                  </>
+                ),
+                activeClassName: 'text-black',
+                pillClassName: 'bg-white'
+              },
+              ...(adminKey
+                ? [
+                    {
+                      value: 'fazer-checkin' as const,
+                      label: (
+                        <>
+                          <Ticket className="w-3.5 h-3.5" />
+                          <span>Fazer Check-in</span>
+                          {stats?.total_pendentes !== undefined && (
+                            <span
+                              className={`px-1.5 py-0.2 rounded-md text-[10px] font-bold tabular-nums ${
+                                abaAtiva === 'fazer-checkin'
+                                  ? 'bg-black/20 text-black'
+                                  : 'bg-[#D4AF37]/15 text-[#D4AF37]'
+                              }`}
+                            >
+                              {stats.total_pendentes}
+                            </span>
+                          )}
+                        </>
+                      ),
+                      activeClassName: 'text-black',
+                      pillClassName: 'bg-[#D4AF37]'
+                    }
+                  ]
+                : [])
+            ]}
+          />
+
+          {scrolled && stats && abaAtiva === 'estatisticas' && (
+            <div className="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-800 text-[11px] text-zinc-300 tabular-nums animate-fade-slide">
+              <span className="font-semibold text-white">{pluralJogos(stats.total_jogos)}</span>
+              <span className="text-zinc-600">•</span>
+              <span className="font-bold text-[#D4AF37]">{stats.aproveitamento_percentual}%</span>
+              <span className="text-zinc-600">•</span>
+              <span className="text-zinc-300">{formatarMoeda(stats.investimento_total)}</span>
+            </div>
           )}
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 pt-6 space-y-6">
+      <main className="relative z-10 max-w-6xl mx-auto px-4 pt-6 space-y-6">
         {erro && (
           <div className="p-4 rounded-xl bg-rose-950/50 border border-rose-800 text-rose-200 text-sm">
             {erro}
@@ -956,20 +956,23 @@ export default function App() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <select
+                  {/* Tabs animadas por Ano (Animate UI Tabs) */}
+                  <AnimatedTabs
+                    layoutId="tabs-ano"
                     value={filtroAno}
-                    onChange={(e) => setFiltroAno(e.target.value)}
-                    className="bg-[#141414] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-[#D4AF37]"
-                  >
-                    <option value="">Todos os anos</option>
-                    <option value="2026">2026</option>
-                    <option value="2025">2025</option>
-                    <option value="2024">2024</option>
-                    <option value="2023">2023</option>
-                    <option value="2022">2022</option>
-                    <option value="2020">2020</option>
-                    <option value="2019">2019</option>
-                  </select>
+                    onChange={setFiltroAno}
+                    buttonClassName="!px-2.5 !py-1 text-[11px] tabular-nums"
+                    items={[
+                      { value: '', label: 'Todos' },
+                      { value: '2026', label: '2026' },
+                      { value: '2025', label: '2025' },
+                      { value: '2024', label: '2024' },
+                      { value: '2023', label: '2023' },
+                      { value: '2022', label: '2022' },
+                      { value: '2020', label: '2020' },
+                      { value: '2019', label: '2019' }
+                    ]}
+                  />
 
                   <select
                     value={filtroCompeticao}
@@ -1017,6 +1020,8 @@ export default function App() {
         })()}
 
         {/* Últimos Check-ins (Carrossel horizontal com cards completos no topo da aba Estatísticas) */}
+        {abaAtiva === 'estatisticas' && loading && !stats && <StatsSkeleton />}
+
         {abaAtiva === 'estatisticas' && partidas.length > 0 && (
           <section className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2 mb-3">
@@ -1032,8 +1037,9 @@ export default function App() {
               </button>
             </div>
 
-            <div className="grid grid-flow-col auto-cols-[92%] md:auto-cols-[calc((100%-16px)/2)] gap-4 overflow-x-auto pb-2 snap-x snap-mandatory scrollbar-thin">
-              {partidas.map((p, pIdx) => {
+            <AnimatedCarousel
+              items={partidas}
+              renderItem={(p, pIdx) => {
                 const badge = badgeStatus(p);
                 const borderLeftCls =
                   p.status_jogo === 'agendado'
@@ -1067,7 +1073,7 @@ export default function App() {
                     key={`ultimo-${p.id}`}
                     type="button"
                     onClick={() => setAbaAtiva('checkins')}
-                    className={`snap-start text-left bg-zinc-900/80 ${glowCls} ${
+                    className={`w-full text-left bg-zinc-900/80 ${glowCls} ${
                       ehHistorico ? 'ticket-vintage' : ''
                     } ${
                       pIdx === 0 ? 'ring-1 ring-[#D4AF37]/30' : ''
@@ -1180,8 +1186,8 @@ export default function App() {
                     </div>
                   </button>
                 );
-              })}
-            </div>
+              }}
+            />
           </section>
         )}
 
@@ -1206,7 +1212,9 @@ export default function App() {
                   <Ticket className="w-4 h-4 text-[#D4AF37]" />
                 </div>
                 <div className="font-display led-scoreboard text-4xl font-extrabold text-white tabular-nums flex items-baseline gap-1.5 leading-none">
-                  <span>{stats.total_jogos}</span>
+                  <span>
+                    <CountingNumber value={stats.total_jogos} />
+                  </span>
                   <span className="font-sans text-sm font-semibold text-zinc-400">
                     {stats.total_jogos === 1 ? 'jogo' : 'jogos'}
                   </span>
@@ -1229,13 +1237,16 @@ export default function App() {
                             ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                             : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
                         return (
-                          <span
+                          <AnimatedTooltip
                             key={`forma-${j.id}`}
-                            title={`${j.adversario} (${j.gols_vasco}×${j.gols_adversario})`}
-                            className={`w-4 h-4 rounded text-[9px] font-extrabold border flex items-center justify-center ${cls}`}
+                            content={`${j.adversario} (${j.gols_vasco}×${j.gols_adversario})`}
                           >
-                            {j.resultado}
-                          </span>
+                            <span
+                              className={`w-4 h-4 rounded text-[9px] font-extrabold border flex items-center justify-center ${cls}`}
+                            >
+                              {j.resultado}
+                            </span>
+                          </AnimatedTooltip>
                         );
                       })}
                     </div>
@@ -1243,13 +1254,13 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="lg:col-span-4 relative overflow-hidden card-elevated vasco-sash border border-[#D4AF37]/30 rounded-2xl p-4 sm:p-5">
+              <div className="lg:col-span-4 relative overflow-hidden card-elevated border border-[#D4AF37]/30 rounded-2xl p-4 sm:p-5">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2 relative">
                   <span>APROVEITAMENTO</span>
                   <Trophy className="w-4 h-4 text-[#D4AF37]" />
                 </div>
                 <div className="font-display led-scoreboard text-4xl sm:text-5xl font-extrabold text-[#D4AF37] tabular-nums relative leading-none">
-                  {stats.aproveitamento_percentual}%
+                  <CountingNumber value={stats.aproveitamento_percentual} decimals={1} suffix="%" />
                 </div>
                 {/* Barra segmentada V/E/D */}
                 <div className="mt-2.5 h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden flex relative">
@@ -1291,7 +1302,7 @@ export default function App() {
                       : 'text-white'
                   }`}
                 >
-                  {stats.saldo_gols > 0 ? `+${stats.saldo_gols}` : stats.saldo_gols}
+                  <CountingNumber value={stats.saldo_gols} showPlus />
                 </div>
                 <div className="mt-2.5 text-xs text-zinc-400 tabular-nums">
                   {stats.gols_pro} pró • {stats.gols_contra} contra
@@ -1304,7 +1315,10 @@ export default function App() {
                   <Wallet className="w-4 h-4 text-zinc-300 shrink-0" />
                 </div>
                 <div className="font-display text-3xl font-extrabold text-white truncate tabular-nums leading-none">
-                  {formatarMoeda(stats.investimento_total)}
+                  <CountingNumber
+                    value={stats.investimento_total}
+                    format={(v) => formatarMoeda(v)}
+                  />
                 </div>
                 <div className="mt-2 text-xs text-zinc-400 tabular-nums">
                   {stats.investimento_total > 0
@@ -1486,8 +1500,36 @@ export default function App() {
                         {aprov}%
                       </span>
                     </div>
-                    <div className="w-full h-1 rounded-full bg-zinc-800 overflow-hidden">
-                      <div style={{ width: `${aprov}%` }} className={`h-full ${barAprov}`} />
+                    <div className="space-y-2">
+                      {/* Micro-sparkline dos últimos jogos no estádio (Inspora #5) */}
+                      {jogosEst.length > 0 && (
+                        <div className="flex items-end gap-1 h-4" aria-label="Sequência recente no estádio">
+                          {[...jogosEst]
+                            .sort((a, b) => new Date(a.data_jogo).getTime() - new Date(b.data_jogo).getTime())
+                            .slice(-10)
+                            .map((j) => {
+                              const barCls =
+                                j.resultado === 'V'
+                                  ? 'h-4 bg-emerald-400'
+                                  : j.resultado === 'E'
+                                  ? 'h-2.5 bg-[#D4AF37]'
+                                  : 'h-1.5 bg-rose-500';
+                              return (
+                                <AnimatedTooltip
+                                  key={`spark-${j.id}`}
+                                  content={`${formatarData(j.data_jogo)}: vs ${j.adversario} (${j.gols_vasco}×${j.gols_adversario})`}
+                                >
+                                  <span
+                                    className={`w-1.5 rounded-full ${barCls}`}
+                                  />
+                                </AnimatedTooltip>
+                              );
+                            })}
+                        </div>
+                      )}
+                      <div className="w-full h-1 rounded-full bg-zinc-800 overflow-hidden">
+                        <div style={{ width: `${aprov}%` }} className={`h-full ${barAprov}`} />
+                      </div>
                     </div>
                   </button>
                 );
@@ -1504,11 +1546,11 @@ export default function App() {
               <Award className="w-4 h-4 text-[#D4AF37]" />
               Recordes Pessoais
             </h2>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <button
                 type="button"
                 onClick={() => abrirModalSequencia('invicta')}
-                className="text-left p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 hover:border-amber-500/40 transition cursor-pointer"
+                className="focus-gold text-left p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 hover:border-amber-500/40 transition cursor-pointer"
               >
                 <div className="text-[11px] text-zinc-400 uppercase font-medium">Maior Sequência Invicta</div>
                 <div className="font-display text-2xl font-extrabold text-white mt-1 tabular-nums leading-none">
@@ -1522,7 +1564,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => abrirModalSequencia('vitorias')}
-                className="text-left p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 hover:border-amber-500/40 transition cursor-pointer"
+                className="focus-gold text-left p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 hover:border-amber-500/40 transition cursor-pointer"
               >
                 <div className="text-[11px] text-zinc-400 uppercase font-medium">Maior Sequência de Vitórias</div>
                 <div className="font-display text-2xl font-extrabold text-emerald-400 mt-1 tabular-nums leading-none">
@@ -1533,28 +1575,37 @@ export default function App() {
                 </div>
               </button>
 
-              <div className="card-foil p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800">
-                <div className="text-[11px] text-zinc-400 uppercase font-medium">Maior Vitória</div>
+              {/* Bento Grid assimétrico em Recordes (Inspora #1) */}
+              <div className="col-span-2 relative overflow-hidden card-foil p-4 rounded-xl bg-gradient-to-br from-[#1b1811] via-zinc-900/90 to-zinc-950 border border-[#D4AF37]/30">
+                <div className="text-[11px] text-[#D4AF37] uppercase font-semibold tracking-wider">Maior Vitória</div>
                 {stats.maior_vitoria ? (() => {
                   const advLogoMaior = jogosFinalizados.find(
                     (p) => p.adversario === stats.maior_vitoria?.adversario && p.adversario_logo
                   )?.adversario_logo;
                   return (
                     <>
-                      <div className="flex items-center gap-2 mt-1.5">
-                        <img src={VASCO_LOGO_URL} alt="Vasco" className="w-6 h-6 object-contain shrink-0" />
-                        <span className="font-display text-2xl font-extrabold text-[#D4AF37] tabular-nums leading-none">
+                      {advLogoMaior && (
+                        <img
+                          src={advLogoMaior}
+                          alt=""
+                          aria-hidden="true"
+                          className="pointer-events-none absolute -right-2 -bottom-2 w-24 h-24 object-contain opacity-[0.10]"
+                        />
+                      )}
+                      <div className="flex items-center gap-2.5 mt-2 relative">
+                        <img src={VASCO_LOGO_URL} alt="Vasco" className="w-7 h-7 object-contain shrink-0" />
+                        <span className="font-display text-3xl font-extrabold text-[#D4AF37] tabular-nums leading-none">
                           {stats.maior_vitoria.placar}
                         </span>
                         {advLogoMaior && (
                           <img
                             src={advLogoMaior}
                             alt={stats.maior_vitoria.adversario}
-                            className="w-6 h-6 object-contain shrink-0"
+                            className="w-7 h-7 object-contain shrink-0"
                           />
                         )}
                       </div>
-                      <div className="text-[11px] text-zinc-400 mt-1 truncate">
+                      <div className="text-xs font-medium text-zinc-300 mt-1.5 truncate relative">
                         vs {stats.maior_vitoria.adversario}
                       </div>
                     </>
@@ -1564,7 +1615,7 @@ export default function App() {
                 )}
               </div>
 
-              <div className="p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800">
+              <div className="col-span-2 lg:col-span-1 p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800">
                 <div className="text-[11px] text-zinc-400 uppercase font-medium">Casa Mais Frequentada</div>
                 {stats.estadio_mais_visitado ? (
                   <>
@@ -1582,6 +1633,44 @@ export default function App() {
             </div>
           </section>
         )}
+
+        {/* Faixa de Adversários com Tooltip de Jogos (abaixo de Recordes Pessoais) */}
+        {abaAtiva === 'estatisticas' && partidas.length > 0 && (() => {
+          const mapa = new Map<
+            string,
+            {
+              name: string;
+              logo?: string | null;
+              matches: {
+                id: number;
+                data: string;
+                placar: string;
+                resultado: 'V' | 'E' | 'D' | '-';
+                estadio: string;
+              }[];
+            }
+          >();
+          for (const p of partidas) {
+            const atual = mapa.get(p.adversario) ?? {
+              name: p.adversario,
+              logo: p.adversario_logo,
+              matches: []
+            };
+            if (!atual.logo && p.adversario_logo) atual.logo = p.adversario_logo;
+            atual.matches.push({
+              id: p.id,
+              data: formatarData(p.data_jogo),
+              placar:
+                p.status_jogo === 'agendado'
+                  ? '×'
+                  : `${p.gols_vasco}×${p.gols_adversario}`,
+              resultado: p.resultado,
+              estadio: p.estadio
+            });
+            mapa.set(p.adversario, atual);
+          }
+          return <LogosMarquee items={Array.from(mapa.values())} />;
+        })()}
 
         {/* Retrospecto por Competição + Mando de Campo | Ranking de Adversários */}
         {abaAtiva === 'estatisticas' && stats && (Object.keys(stats.por_competicao || {}).length > 0 || (stats.ranking_adversarios || []).length > 0) && (
@@ -2616,38 +2705,31 @@ export default function App() {
         <section className="space-y-4">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             {adminKey && abaAtiva === 'fazer-checkin' ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={() => setFiltroCheckin('pendentes')}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                    filtroCheckin === 'pendentes'
-                      ? 'bg-[#D4AF37] text-black border-[#D4AF37]'
-                      : 'bg-[#141414] text-zinc-300 border-zinc-800 hover:border-zinc-700'
-                  }`}
-                >
-                  Pendentes {stats?.total_pendentes !== undefined ? `(${stats.total_pendentes})` : ''}
-                </button>
-                <button
-                  onClick={() => setFiltroCheckin('fui')}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                    filtroCheckin === 'fui'
-                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                      : 'bg-[#141414] text-zinc-300 border-zinc-800 hover:border-zinc-700'
-                  }`}
-                >
-                  Já fiz check-in {stats ? `(${stats.total_jogos})` : ''}
-                </button>
-                <button
-                  onClick={() => setFiltroCheckin('todos')}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${
-                    filtroCheckin === 'todos'
-                      ? 'bg-zinc-800 text-white border-zinc-600'
-                      : 'bg-[#141414] text-zinc-300 border-zinc-800 hover:border-zinc-700'
-                  }`}
-                >
-                  Todos {stats?.total_sincronizados ? `(${stats.total_sincronizados})` : ''}
-                </button>
-              </div>
+              <AnimatedTabs
+                layoutId="tabs-checkin"
+                value={filtroCheckin}
+                onChange={setFiltroCheckin}
+                items={[
+                  {
+                    value: 'pendentes',
+                    label: `Pendentes${stats?.total_pendentes !== undefined ? ` (${stats.total_pendentes})` : ''}`,
+                    activeClassName: 'text-black',
+                    pillClassName: 'bg-[#D4AF37]'
+                  },
+                  {
+                    value: 'fui',
+                    label: `Já fiz check-in${stats ? ` (${stats.total_jogos})` : ''}`,
+                    activeClassName: 'text-emerald-200',
+                    pillClassName: 'bg-emerald-500/25 border border-emerald-500/40'
+                  },
+                  {
+                    value: 'todos',
+                    label: `Todos${stats?.total_sincronizados ? ` (${stats.total_sincronizados})` : ''}`,
+                    activeClassName: 'text-white',
+                    pillClassName: 'bg-zinc-700'
+                  }
+                ]}
+              />
             ) : (
               <h2 className="text-base font-bold text-white">Histórico de Partidas</h2>
             )}
@@ -2675,10 +2757,34 @@ export default function App() {
           </div>
 
           {loading ? (
-            <div className="text-center py-12 text-zinc-500 text-sm">Carregando partidas...</div>
+            <PartidasSkeleton />
           ) : partidas.length === 0 ? (
-            <div className="text-center py-12 bg-[#141414] border border-zinc-800 rounded-2xl text-zinc-400 text-sm">
-              Nenhuma partida encontrada para os filtros selecionados.
+            <div className="card-elevated border border-zinc-800/90 rounded-2xl py-12 px-4 text-center flex flex-col items-center gap-3">
+              <div className="w-12 h-12 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-[#D4AF37]">
+                <Search className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <div className="text-sm font-semibold text-white">
+                  Nenhuma partida encontrada
+                </div>
+                <p className="text-xs text-zinc-400 max-w-sm">
+                  Não há registros para a combinação de filtros selecionada.
+                </p>
+              </div>
+              {(filtroAno || filtroCompeticao || filtroEstadio) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFiltroAno('');
+                    setFiltroCompeticao('');
+                    setFiltroEstadio('');
+                  }}
+                  className="focus-gold inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#D4AF37] hover:bg-[#c5a028] text-black transition cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Limpar filtros</span>
+                </button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
@@ -3235,6 +3341,7 @@ export default function App() {
               </button>
             </div>
 
+            <BlurReveal>
             <div className="relative overflow-hidden bg-gradient-to-b from-[#121212] via-[#0B0B0B] to-[#15120A] border border-[#D4AF37]/40 rounded-3xl p-6 aspect-[9/16] flex flex-col justify-between shadow-2xl">
               <div
                 aria-hidden="true"
@@ -3298,6 +3405,14 @@ export default function App() {
                 VasCheckin • @gustavocdp
               </div>
             </div>
+            </BlurReveal>
+
+            <div className="flex justify-center pt-1">
+              <CopyButton
+                text={`VasCheckin (${filtroAno ? `Temporada ${filtroAno}` : 'Histórico Geral'})\nAproveitamento: ${stats.aproveitamento_percentual}% (${stats.vitorias}V • ${stats.empates}E • ${stats.derrotas}D)\nJogos Presente: ${stats.total_jogos}\nMaior Invencibilidade: ${stats.maior_sequencia_invicta}${stats.estadio_mais_visitado ? `\nCasa Principal: ${stats.estadio_mais_visitado.nome}` : ''}`}
+                className="w-full"
+              />
+            </div>
           </div>
         </div>
       )}
@@ -3329,33 +3444,33 @@ export default function App() {
                 </div>
               </div>
               <div className="flex items-center gap-2 ml-auto">
-                <div className="inline-flex bg-zinc-950/90 border border-zinc-800 rounded-xl p-1 gap-1">
-                  {([
-                    ['todos', 'Todos'],
-                    ['V', 'Vitórias'],
-                    ['E', 'Empates'],
-                    ['D', 'Derrotas']
-                  ] as const).map(([val, lbl]) => (
-                    <button
-                      key={val}
-                      type="button"
-                      onClick={() => setModalFiltroResultado(val)}
-                      className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                        modalFiltroResultado === val
-                          ? val === 'V'
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                            : val === 'E'
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                            : val === 'D'
-                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                            : 'bg-[#D4AF37] text-black'
-                          : 'text-zinc-400 hover:text-white'
-                      }`}
-                    >
-                      {lbl}
-                    </button>
-                  ))}
-                </div>
+                <AnimatedTabs
+                  layoutId="tabs-modal-resultado"
+                  value={modalFiltroResultado}
+                  onChange={setModalFiltroResultado}
+                  buttonClassName="!px-2 !py-1 text-[11px]"
+                  items={[
+                    { value: 'todos', label: 'Todos', activeClassName: 'text-black', pillClassName: 'bg-[#D4AF37]' },
+                    {
+                      value: 'V',
+                      label: 'Vitórias',
+                      activeClassName: 'text-emerald-200',
+                      pillClassName: 'bg-emerald-500/25 border border-emerald-500/30'
+                    },
+                    {
+                      value: 'E',
+                      label: 'Empates',
+                      activeClassName: 'text-amber-200',
+                      pillClassName: 'bg-amber-500/25 border border-amber-500/30'
+                    },
+                    {
+                      value: 'D',
+                      label: 'Derrotas',
+                      activeClassName: 'text-rose-200',
+                      pillClassName: 'bg-rose-500/25 border border-rose-500/30'
+                    }
+                  ]}
+                />
                 <button
                   type="button"
                   onClick={() => setJogosModal(null)}
