@@ -44,7 +44,6 @@ import { AnimatedProgress } from './components/animate-ui/AnimatedProgress';
 import { HighlightText } from './components/animate-ui/HighlightText';
 import { TiltCard } from './components/animate-ui/TiltCard';
 import { MagicCard } from './components/magic/MagicCard';
-import { BorderBeam } from './components/magic/BorderBeam';
 
 interface GolDetalhe {
   jogador: string;
@@ -775,7 +774,7 @@ export default function App() {
                 </span>
               </h1>
               <p className="hidden sm:block text-[11px] sm:text-xs text-zinc-400 leading-snug mt-0.5 truncate">
-                Diário de Arquibancada: Check-in Pessoal &amp; Análise de Dados • Por{' '}
+                Diário pessoal de arquibancada para registrar presença, gastos e retrospecto em jogos do Vasco • by{' '}
                 <a
                   href="https://github.com/gustavoocdp"
                   target="_blank"
@@ -1285,10 +1284,7 @@ export default function App() {
                 </div>
               </MagicCard>
 
-              <MagicCard
-                className="lg:col-span-4 card-elevated border border-[#D4AF37]/30 rounded-2xl p-4 sm:p-5"
-                beam={<BorderBeam radiusPx={16} />}
-              >
+              <MagicCard className="lg:col-span-4 card-elevated border border-[#D4AF37]/30 rounded-2xl p-4 sm:p-5">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2 relative">
                   <span>APROVEITAMENTO</span>
                   <Trophy className="w-4 h-4 text-[#D4AF37]" />
@@ -1509,7 +1505,6 @@ export default function App() {
                     key={estadio}
                     className={`h-full rounded-xl bg-zinc-900/80 border border-zinc-800 border-l-4 ${borderAprov} transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40`}
                   >
-                  {ehCasaPrincipal && <BorderBeam />}
                   <button
                     type="button"
                     onClick={() =>
@@ -1543,27 +1538,29 @@ export default function App() {
                       </span>
                     </div>
                     <div className="space-y-2">
-                      {/* Micro-sparkline dos últimos jogos no estádio (Inspora #5) */}
+                      {/* Forma recente V/E/D no estádio */}
                       {jogosEst.length > 0 && (
-                        <div className="flex items-end gap-1 h-4" aria-label="Sequência recente no estádio">
+                        <div className="flex items-center gap-1" aria-label="Forma recente no estádio">
                           {[...jogosEst]
                             .sort((a, b) => new Date(a.data_jogo).getTime() - new Date(b.data_jogo).getTime())
-                            .slice(-10)
+                            .slice(-6)
                             .map((j) => {
-                              const barCls =
+                              const cls =
                                 j.resultado === 'V'
-                                  ? 'h-4 bg-emerald-400'
+                                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
                                   : j.resultado === 'E'
-                                  ? 'h-2.5 bg-[#D4AF37]'
-                                  : 'h-1.5 bg-rose-500';
+                                  ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                                  : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
                               return (
                                 <AnimatedTooltip
-                                  key={`spark-${j.id}`}
+                                  key={`est-forma-${j.id}`}
                                   content={`${formatarData(j.data_jogo)}: vs ${j.adversario} (${j.gols_vasco}×${j.gols_adversario})`}
                                 >
                                   <span
-                                    className={`w-1.5 rounded-full ${barCls}`}
-                                  />
+                                    className={`w-4 h-4 rounded text-[9px] font-extrabold border flex items-center justify-center ${cls}`}
+                                  >
+                                    {j.resultado}
+                                  </span>
                                 </AnimatedTooltip>
                               );
                             })}
@@ -1620,7 +1617,6 @@ export default function App() {
 
               {/* Bento Grid assimétrico em Recordes (Inspora #1) */}
               <div className="col-span-2 relative overflow-hidden card-foil p-4 rounded-xl bg-gradient-to-br from-[#1b1811] via-zinc-900/90 to-zinc-950 border border-[#D4AF37]/30">
-                <BorderBeam />
                 <div className="text-[11px] text-[#D4AF37] uppercase font-semibold tracking-wider">Maior Vitória</div>
                 {stats.maior_vitoria ? (() => {
                   const advLogoMaior = jogosFinalizados.find(
@@ -1746,15 +1742,6 @@ export default function App() {
                         : compLower.includes('carioca')
                         ? 'border-t-2 border-t-purple-400/70'
                         : '';
-                      const beamColors = compLower.includes('copa do brasil')
-                        ? { from: '#D4AF37', to: '#FFF3C4' }
-                        : compLower.includes('brasileir')
-                        ? { from: '#38BDF8', to: '#BAE6FD' }
-                        : compLower.includes('sul-americana') || compLower.includes('libertadores')
-                        ? { from: '#22D3EE', to: '#A5F3FC' }
-                        : compLower.includes('carioca')
-                        ? { from: '#C084FC', to: '#E9D5FF' }
-                        : { from: '#D4AF37', to: '#FFF3C4' };
                       return (
                         <button
                           key={comp}
@@ -1768,7 +1755,6 @@ export default function App() {
                           }
                           className={`relative overflow-hidden w-full text-left p-3 rounded-xl bg-zinc-900/80 border border-zinc-800 border-l-4 ${borderAprov} ${borderTaca} flex items-center justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 cursor-pointer`}
                         >
-                          <BorderBeam colorFrom={beamColors.from} colorTo={beamColors.to} />
                           <div className="flex items-center gap-3 min-w-0">
                             <CompeticaoLogo nome={comp} className="w-7 h-7" />
                             <div>
@@ -2808,7 +2794,6 @@ export default function App() {
                             ehVencedor ? 'border-[#D4AF37]/40' : 'border-zinc-800'
                           }`}
                         >
-                          {ehVencedor && <BorderBeam />}
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-1.5 min-w-0">
                               <span className="font-display text-xl font-extrabold text-white tabular-nums">
