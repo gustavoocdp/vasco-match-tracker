@@ -1613,7 +1613,7 @@ export default function App() {
               </button>
 
               {/* Bento Grid assimétrico em Recordes (Inspora #1) */}
-              <div className="col-span-2 relative overflow-hidden card-foil p-4 rounded-xl bg-gradient-to-br from-[#1b1811] via-zinc-900/90 to-zinc-950 border border-[#D4AF37]/30">
+              <div className="col-span-2 relative overflow-hidden card-foil card-maior-vitoria p-4 rounded-xl border border-[#D4AF37]/30">
                 <div className="text-[11px] text-[#D4AF37] uppercase font-semibold tracking-wider">Maior Vitória</div>
                 {stats.maior_vitoria ? (() => {
                   const advLogoMaior = jogosFinalizados.find(

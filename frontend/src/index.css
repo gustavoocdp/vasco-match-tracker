@@ -58,6 +58,25 @@ body::before {
   background-size: 180px 180px;
 }
 
+.card-maior-vitoria {
+  background-image: linear-gradient(
+    to bottom right,
+    #1b1811,
+    rgba(24, 24, 27, 0.9),
+    #09090b
+  );
+}
+
+[data-camisa="branca"] .card-maior-vitoria {
+  background-image: linear-gradient(
+    to bottom right,
+    #fbf6e8,
+    #f7f3ea,
+    #f2ede2
+  ) !important;
+  border-color: rgba(180, 138, 28, 0.35) !important;
+}
+
 .card-glow-V {
   background-image: radial-gradient(ellipse 75% 55% at 50% 22%, rgba(16, 185, 129, 0.10), transparent 72%);
 }
