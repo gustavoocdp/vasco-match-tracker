@@ -177,12 +177,23 @@ def _parse_espn_event(event: dict) -> Optional[dict]:
 
 def sincronizar_jogos_vasco(db: Session, season: Optional[int] = None) -> dict:
     """Busca jogos passados e futuros do Vasco na ESPN e faz upsert no banco."""
-    eventos_passados = _fetch_espn_events(fixture=False, season=season)
-    eventos_futuros = _fetch_espn_events(fixture=True, season=season)
+    if season is not None:
+        eventos_passados = _fetch_espn_events(fixture=False, season=season)
+        eventos_futuros = _fetch_espn_events(fixture=True, season=season)
+    else:
+        ano_atual = datetime.now(BRT_TZ).year
+        eventos_passados = (
+            _fetch_espn_events(fixture=False, season=ano_atual)
+            + _fetch_espn_events(fixture=False, season=None)
+        )
+        eventos_futuros = (
+            _fetch_espn_events(fixture=True, season=ano_atual)
+            + _fetch_espn_events(fixture=True, season=None)
+        )
 
-    # Deduplica por ID mantendo o mais recente
+    # Deduplica por ID mantendo eventos finalizados (passados) com prioridade sobre futuros
     por_id: dict[str, dict] = {}
-    for ev in eventos_passados + eventos_futuros:
+    for ev in eventos_futuros + eventos_passados:
         ev_id = str(ev.get("id") or "")
         if ev_id:
             por_id[ev_id] = ev

@@ -1,4 +1,4 @@
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 import json
 import os
 import re
@@ -34,6 +34,7 @@ from app.sync import (
 
 Base.metadata.create_all(bind=engine)
 ensure_schema_columns()
+_ultimo_auto_sync: Optional[datetime] = None
 
 app = FastAPI(
     title="VasCheckin API",
@@ -108,10 +109,24 @@ def listar_partidas(
 ):
     if fui is True and not estadio and not competicao:
         response.headers["Cache-Control"] = "public, s-maxage=60, stale-while-revalidate=300"
-    # Auto-sincroniza na primeira execução caso ainda não haja jogos sincronizados
+    # Auto-sincroniza na primeira execução ou quando houver jogo passado ainda não finalizado (cooldown de 5 min)
+    global _ultimo_auto_sync
+    agora_utc = datetime.now(timezone.utc)
+    hoje_brt = datetime.now(BRT_TZ).date()
     tem_sincronizados = db.query(Partida.id).filter(Partida.external_id.isnot(None)).first()
-    if not tem_sincronizados:
+    tem_passado_aberto = (
+        db.query(Partida.id)
+        .filter(
+            Partida.external_id.isnot(None),
+            Partida.data_jogo < hoje_brt,
+            Partida.status_jogo != "finalizado",
+        )
+        .first()
+    )
+    pode_auto_sync = _ultimo_auto_sync is None or (agora_utc - _ultimo_auto_sync).total_seconds() >= 300
+    if not tem_sincronizados or (tem_passado_aberto and pode_auto_sync):
         try:
+            _ultimo_auto_sync = agora_utc
             sincronizar_jogos_vasco(db)
         except Exception:
             pass
