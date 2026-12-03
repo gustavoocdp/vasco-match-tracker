@@ -129,7 +129,15 @@ interface Estatisticas {
     placar: string;
     gols_vasco: number;
     data_jogo: string;
+    adversario_logo?: string | null;
   } | null;
+  maiores_vitorias?: Array<{
+    adversario: string;
+    placar: string;
+    gols_vasco: number;
+    data_jogo: string;
+    adversario_logo?: string | null;
+  }>;
   estadio_mais_visitado?: {
     nome: string;
     jogos: number;
@@ -1613,43 +1621,79 @@ export default function App() {
               </button>
 
               {/* Bento Grid assimétrico em Recordes (Inspora #1) */}
-              <div className="col-span-2 relative overflow-hidden card-foil card-maior-vitoria p-4 rounded-xl border border-[#D4AF37]/30">
-                <div className="text-[11px] text-[#D4AF37] uppercase font-semibold tracking-wider">Maior Vitória</div>
-                {stats.maior_vitoria ? (() => {
-                  const advLogoMaior = jogosFinalizados.find(
-                    (p) => p.adversario === stats.maior_vitoria?.adversario && p.adversario_logo
-                  )?.adversario_logo;
-                  return (
-                    <>
-                      {advLogoMaior && (
-                        <img
-                          src={advLogoMaior}
-                          alt=""
-                          aria-hidden="true"
-                          className="pointer-events-none absolute -right-2 -bottom-2 w-24 h-24 object-contain opacity-[0.10]"
-                        />
-                      )}
-                      <div className="flex items-center gap-2.5 mt-2 relative">
-                        <img src={VASCO_LOGO_URL} alt="Vasco" className="w-7 h-7 object-contain shrink-0" />
-                        <span className="font-display text-3xl font-extrabold text-[#D4AF37] tabular-nums leading-none">
-                          <HighlightText>{stats.maior_vitoria.placar}</HighlightText>
-                        </span>
+              <div className="col-span-2 relative overflow-hidden card-foil card-maior-vitoria p-4 rounded-xl border border-[#D4AF37]/30 flex flex-col justify-between">
+                <div>
+                  <div className="text-[11px] text-[#D4AF37] uppercase font-semibold tracking-wider">Maior Vitória</div>
+                  {stats.maior_vitoria ? (() => {
+                    const top3 = stats.maiores_vitorias && stats.maiores_vitorias.length > 0
+                      ? stats.maiores_vitorias
+                      : [stats.maior_vitoria];
+                    const principal = top3[0];
+                    const secundarias = top3.slice(1, 3);
+                    const resolverLogo = (item: { adversario: string; adversario_logo?: string | null }) =>
+                      item.adversario_logo ||
+                      jogosFinalizados.find((p) => p.adversario === item.adversario && p.adversario_logo)?.adversario_logo;
+                    const advLogoMaior = resolverLogo(principal);
+                    return (
+                      <>
                         {advLogoMaior && (
                           <img
                             src={advLogoMaior}
-                            alt={stats.maior_vitoria.adversario}
-                            className="w-7 h-7 object-contain shrink-0"
+                            alt=""
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -right-2 -bottom-2 w-24 h-24 object-contain opacity-[0.10]"
                           />
                         )}
-                      </div>
-                      <div className="text-xs font-medium text-zinc-300 mt-1.5 truncate relative">
-                        vs {stats.maior_vitoria.adversario}
-                      </div>
-                    </>
-                  );
-                })() : (
-                  <div className="text-sm text-zinc-500 mt-1.5">Sem vitórias ainda</div>
-                )}
+                        <div className="flex items-center gap-2.5 mt-2 relative">
+                          <img src={VASCO_LOGO_URL} alt="Vasco" className="w-7 h-7 object-contain shrink-0" />
+                          <span className="font-display text-3xl font-extrabold text-[#D4AF37] tabular-nums leading-none">
+                            <HighlightText>{principal.placar}</HighlightText>
+                          </span>
+                          {advLogoMaior && (
+                            <img
+                              src={advLogoMaior}
+                              alt={principal.adversario}
+                              className="w-7 h-7 object-contain shrink-0"
+                            />
+                          )}
+                        </div>
+                        <div className="text-xs font-medium text-zinc-300 mt-1.5 truncate relative">
+                          vs {principal.adversario}
+                        </div>
+
+                        {secundarias.length > 0 && (
+                          <div className="mt-2.5 pt-2 border-t border-zinc-800/70 grid grid-cols-2 gap-2 relative">
+                            {secundarias.map((item, idx) => {
+                              const logoSec = resolverLogo(item);
+                              return (
+                                <div
+                                  key={`${item.data_jogo}-${item.adversario}-${idx}`}
+                                  className="flex items-center gap-1.5 min-w-0"
+                                >
+                                  {logoSec && (
+                                    <img
+                                      src={logoSec}
+                                      alt={item.adversario}
+                                      className="w-4 h-4 object-contain shrink-0"
+                                    />
+                                  )}
+                                  <span className="font-display text-xs font-bold text-[#D4AF37] tabular-nums shrink-0">
+                                    {item.placar}
+                                  </span>
+                                  <span className="text-[11px] text-zinc-400 truncate">
+                                    {item.adversario}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </>
+                    );
+                  })() : (
+                    <div className="text-sm text-zinc-500 mt-1.5">Sem vitórias ainda</div>
+                  )}
+                </div>
               </div>
 
               <div className="col-span-2 lg:col-span-1 p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800">

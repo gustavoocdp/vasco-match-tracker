@@ -444,8 +444,7 @@ def obter_estatisticas(
     maior_vitorias = 0
     seq_inv_tmp = 0
     seq_vit_tmp = 0
-    maior_vitoria = None
-    melhor_saldo = -1
+    vitorias_lista: list[dict] = []
 
     for p in reversed(finalizadas_presentes):
         if p.gols_vasco >= p.gols_adversario:
@@ -459,21 +458,26 @@ def obter_estatisticas(
             seq_vit_tmp += 1
             if seq_vit_tmp > maior_vitorias:
                 maior_vitorias = seq_vit_tmp
-            saldo = p.gols_vasco - p.gols_adversario
-            if saldo > melhor_saldo or (
-                saldo == melhor_saldo
-                and maior_vitoria is not None
-                and p.gols_vasco > maior_vitoria["gols_vasco"]
-            ):
-                melhor_saldo = saldo
-                maior_vitoria = {
-                    "adversario": p.adversario,
-                    "placar": f"{p.gols_vasco} x {p.gols_adversario}",
-                    "gols_vasco": p.gols_vasco,
-                    "data_jogo": p.data_jogo.isoformat(),
-                }
+            vitorias_lista.append({
+                "adversario": p.adversario,
+                "placar": f"{p.gols_vasco} x {p.gols_adversario}",
+                "gols_vasco": p.gols_vasco,
+                "saldo": p.gols_vasco - p.gols_adversario,
+                "data_jogo": p.data_jogo.isoformat(),
+                "adversario_logo": p.adversario_logo,
+            })
         else:
             seq_vit_tmp = 0
+
+    vitorias_lista.sort(
+        key=lambda v: (v["saldo"], v["gols_vasco"], v["data_jogo"]),
+        reverse=True,
+    )
+    maiores_vitorias = [
+        {k: v[k] for k in ("adversario", "placar", "gols_vasco", "data_jogo", "adversario_logo")}
+        for v in vitorias_lista[:3]
+    ]
+    maior_vitoria = maiores_vitorias[0] if maiores_vitorias else None
 
     def _acumular_grupo(mapa: dict, chave: str, p: Partida):
         if chave not in mapa:
@@ -761,6 +765,7 @@ def obter_estatisticas(
         "maior_sequencia_invicta": maior_invicta,
         "maior_sequencia_vitorias": maior_vitorias,
         "maior_vitoria": maior_vitoria,
+        "maiores_vitorias": maiores_vitorias,
         "estadio_mais_visitado": estadio_mais_visitado,
         "ultimo_resultado": ultimo_resultado,
         "clean_sheets": clean_sheets,

@@ -75,6 +75,7 @@ class EstatisticasResponse(BaseModel):
     maior_sequencia_invicta: int = 0
     maior_sequencia_vitorias: int = 0
     maior_vitoria: Optional[dict] = None
+    maiores_vitorias: list[dict] = []
     estadio_mais_visitado: Optional[dict] = None
     ultimo_resultado: Optional[dict] = None
     clean_sheets: int = 0
