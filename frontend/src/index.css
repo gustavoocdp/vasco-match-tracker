@@ -5,29 +5,14 @@
 }
 
 :root {
-  --surface-bg: #09090b;
-  --surface-card: #141418;
-  --surface-subtle: #1b1b20;
+  --surface-bg: #0a0a0c;
+  --surface-card: #141417;
+  --surface-subtle: #1c1c21;
+  --border-hairline: rgba(255, 255, 255, 0.06);
   --win: #10b981;
   --draw: #d4af37;
   --loss: #f43f5e;
   --in-oklab: ;
-  --gradient-obsidian: linear-gradient(
-    180deg var(--in-oklab),
-    #d8dbe0 0%,
-    #8a8f98 25%,
-    #3b3f46 50%,
-    #17191d 75%,
-    #050506 100%
-  );
-  --gradient-opal: linear-gradient(
-    180deg var(--in-oklab),
-    #f4f7fb 0%,
-    #dbe7f6 25%,
-    #f2d7e8 50%,
-    #bfe5dd 75%,
-    #8fb7d9 100%
-  );
 }
 
 @supports (background: linear-gradient(in oklab, white, black)) {
@@ -43,106 +28,69 @@ body {
 
 body {
   position: relative;
-  background-color: #050506;
-  background-image: var(--gradient-obsidian);
+  background-color: var(--surface-bg);
+  background-image: radial-gradient(
+    ellipse 85% 40% at 50% 0%,
+    rgba(255, 255, 255, 0.03),
+    transparent 70%
+  );
   background-size: 100% 100%;
   background-attachment: fixed;
 }
 
-/* Títulos soltos no topo sobre o fundo claro de ambos os gradientes (Obsidian #D8DBE0 / Opal #F4F7FB) */
 main h2.canvas-heading {
-  color: #141417 !important;
+  color: #f4f4f5;
 }
 
-/* Film grain overlay (5% lightness) */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.05;
-  mix-blend-mode: overlay;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23grain)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 180px 180px;
-}
-
-.card-maior-vitoria {
+.card-maior-vitoria,
+.card-hero-bento {
   background-image: linear-gradient(
-    to bottom right,
-    #1b1811,
-    rgba(24, 24, 27, 0.9),
-    #09090b
+    145deg var(--in-oklab),
+    rgba(212, 175, 55, 0.11) 0%,
+    #181715 48%,
+    #161619 100%
   );
+  border-color: rgba(212, 175, 55, 0.18) !important;
 }
 
-[data-camisa="branca"] .card-maior-vitoria {
+[data-camisa="branca"] .card-maior-vitoria,
+[data-camisa="branca"] .card-hero-bento {
   background-image: linear-gradient(
-    to bottom right,
-    #fbf6e8,
-    #f7f3ea,
-    #f2ede2
+    145deg var(--in-oklab),
+    #ffffff 0%,
+    #faf5e8 55%,
+    #f3ead4 100%
   ) !important;
-  border-color: rgba(180, 138, 28, 0.35) !important;
+  border-color: rgba(180, 138, 28, 0.18) !important;
 }
 
 .card-glow-V {
-  background-image: radial-gradient(ellipse 75% 55% at 50% 22%, rgba(16, 185, 129, 0.10), transparent 72%);
+  background-image: radial-gradient(ellipse 75% 55% at 50% 15%, rgba(16, 185, 129, 0.06), transparent 72%);
 }
 
 .card-glow-E {
-  background-image: radial-gradient(ellipse 75% 55% at 50% 22%, rgba(212, 175, 55, 0.10), transparent 72%);
+  background-image: radial-gradient(ellipse 75% 55% at 50% 15%, rgba(212, 175, 55, 0.06), transparent 72%);
 }
 
 .card-glow-D {
-  background-image: radial-gradient(ellipse 75% 55% at 50% 22%, rgba(244, 63, 94, 0.10), transparent 72%);
+  background-image: radial-gradient(ellipse 75% 55% at 50% 15%, rgba(244, 63, 94, 0.06), transparent 72%);
 }
 
-/* #2: Ingresso histórico pré-2023 com textura sutil de papel térmico */
+/* Ingresso histórico pré-2023 com tonalidade sutil */
 .ticket-vintage {
-  background-image:
-    repeating-linear-gradient(
-      0deg,
-      rgba(212, 175, 55, 0.025) 0px,
-      rgba(212, 175, 55, 0.025) 1px,
-      transparent 1px,
-      transparent 4px
-    ),
-    radial-gradient(circle at 100% 0%, rgba(212, 175, 55, 0.08), transparent 55%);
-  border-color: rgba(212, 175, 55, 0.25) !important;
+  background-image: radial-gradient(circle at 100% 0%, rgba(212, 175, 55, 0.06), transparent 55%);
+  border-color: rgba(212, 175, 55, 0.2) !important;
 }
 
-/* #3: Reflexo metálico sutil (foil) ao passar o mouse */
+/* Reflexo metálico desativado para manter superfícies calmas */
 .card-foil {
   position: relative;
   overflow: hidden;
 }
 
-.card-foil::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    115deg,
-    transparent 20%,
-    rgba(212, 175, 55, 0.14) 48%,
-    rgba(255, 255, 255, 0.1) 52%,
-    transparent 80%
-  );
-  transform: translateX(-120%);
-  transition: transform 0.65s ease;
-  pointer-events: none;
-}
-
-.card-foil:hover::after {
-  transform: translateX(120%);
-}
-
-/* #6: Estilo placar eletrônico LED de São Januário */
+/* Placar sem brilho neon artificial */
 .led-scoreboard {
-  text-shadow: 0 0 12px rgba(212, 175, 55, 0.28);
-  letter-spacing: 0.03em;
+  letter-spacing: -0.02em;
 }
 
 /* #3: Animação suave ao trocar filtros */
@@ -216,11 +164,15 @@ body::before {
   animation: fadeSlideIn 0.24s ease-out both;
 }
 
-/* #4: Tema editorial "Branca 1924" (cards off-white clássico sobre fundo Opal) */
+/* Tema editorial "Branca 1924" (superfícies tonais integradas ao fundo warm alabaster) */
 [data-camisa="branca"] body,
 body[data-camisa="branca"] {
-  background-color: #dbe7f6 !important;
-  background-image: var(--gradient-opal) !important;
+  background-color: #f4f2ee !important;
+  background-image: radial-gradient(
+    ellipse 80% 45% at 50% 0%,
+    rgba(255, 255, 255, 0.75),
+    transparent 70%
+  ) !important;
   background-size: 100% 100% !important;
   background-attachment: fixed !important;
   color: #141417 !important;
@@ -231,51 +183,44 @@ body[data-camisa="branca"] {
 }
 
 [data-camisa="branca"] header {
-  background-color: rgba(250, 248, 243, 0.9) !important;
-  border-color: #e2ddd2 !important;
-  box-shadow: 0 4px 20px -12px rgba(0, 0, 0, 0.15) !important;
+  background-color: rgba(244, 242, 238, 0.86) !important;
+  border-color: rgba(20, 20, 23, 0.06) !important;
+  box-shadow: none !important;
 }
 
 [data-camisa="branca"] .card-elevated {
-  background-color: rgba(255, 255, 255, 0.92) !important;
-  background-image:
-    radial-gradient(rgba(17, 17, 20, 0.045) 1px, transparent 1px),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(250, 248, 244, 0.94) 100%) !important;
-  background-size: 14px 14px, 100% 100% !important;
-  border-color: rgba(15, 23, 42, 0.12) !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+  border-color: rgba(20, 20, 23, 0.05) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    0 10px 28px -10px rgba(15, 23, 42, 0.14),
-    0 2px 6px -2px rgba(15, 23, 42, 0.06) !important;
+    0 1px 2px rgba(20, 20, 23, 0.03),
+    0 8px 24px -14px rgba(20, 20, 23, 0.06) !important;
 }
 
 [data-camisa="branca"] .vasco-sash {
   background-color: #ffffff !important;
-  background-image:
-    radial-gradient(rgba(17, 17, 20, 0.055) 1px, transparent 1px),
-    linear-gradient(
-      -45deg,
-      transparent 43%,
-      rgba(20, 20, 23, 0.04) 43%,
-      rgba(20, 20, 23, 0.04) 51%,
-      transparent 51%
-    ),
-    linear-gradient(180deg, #ffffff 0%, #faf8f4 100%) !important;
-  background-size: 14px 14px, 100% 100%, 100% 100% !important;
+  background-image: linear-gradient(
+    -45deg,
+    transparent 44%,
+    rgba(20, 20, 23, 0.025) 44%,
+    rgba(20, 20, 23, 0.025) 50%,
+    transparent 50%
+  ) !important;
+  background-size: 100% 100% !important;
 }
 
 [data-camisa="branca"] [class*="bg-zinc-950"],
 [data-camisa="branca"] [class*="bg-zinc-900"] {
-  background-color: #f4f1ea !important;
+  background-color: #f7f5f2 !important;
 }
 
 [data-camisa="branca"] [class*="bg-zinc-800"] {
-  background-color: #e7e2d8 !important;
+  background-color: #ece9e3 !important;
 }
 
 [data-camisa="branca"] [class*="border-zinc-800"],
 [data-camisa="branca"] .border-zinc-700 {
-  border-color: #ded8cc !important;
+  border-color: rgba(20, 20, 23, 0.07) !important;
 }
 
 [data-camisa="branca"] .text-white:not([class*="bg-emerald-"]):not([class*="bg-rose-"]):not([class*="bg-amber-"]):not(.bg-black):not(.canvas-heading),
@@ -343,28 +288,77 @@ body[data-camisa="branca"] {
   letter-spacing: 0.015em;
 }
 
-/* Superfície com profundidade real, textura pontilhada, ruído fosco (3%) e brilho direcional superior */
+/* Superfície tonal Bento integrada ao background */
 .card-elevated {
   position: relative;
-  background-color: rgba(20, 20, 24, 0.94);
-  background-image:
-    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(180deg, rgba(28, 28, 34, 0.92) 0%, rgba(17, 17, 20, 0.96) 100%);
-  background-size: 14px 14px, 100% 100%;
-  backdrop-filter: blur(8px);
+  background-color: var(--surface-card);
+  border-color: var(--border-hairline);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.10),
-    0 14px 30px -16px rgba(0, 0, 0, 0.85);
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 28px -16px rgba(0, 0, 0, 0.65);
 }
 
-.card-elevated::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+/* Hierarquia tonal de 3 degraus e alto contraste no modo escuro */
+[data-camisa="negra"] header {
+  background-color: rgba(9, 9, 11, 0.86) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-camisa="negra"] .card-elevated {
+  background-color: #141418 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 10px 28px -16px rgba(0, 0, 0, 0.75) !important;
+}
+
+[data-camisa="negra"] .card-elevated [class*="bg-zinc-900"],
+[data-camisa="negra"] .card-elevated [class*="bg-zinc-950"] {
+  background-color: #1e1e24 !important;
+}
+
+[data-camisa="negra"] .card-elevated [class*="bg-zinc-800"] {
+  background-color: #282830 !important;
+}
+
+[data-camisa="negra"] [class*="border-zinc-800"],
+[data-camisa="negra"] .border-zinc-700 {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+[data-camisa="negra"] .text-zinc-300 {
+  color: #e4e4e7 !important;
+}
+
+[data-camisa="negra"] .text-zinc-400 {
+  color: #b4b4be !important;
+}
+
+[data-camisa="negra"] .text-zinc-500 {
+  color: #9898a6 !important;
+}
+
+[data-camisa="negra"] .text-\[\#D4AF37\] {
+  color: #e5c158 !important;
+}
+
+[data-camisa="negra"] .text-emerald-400 {
+  color: #34d399 !important;
+}
+
+[data-camisa="negra"] .text-amber-400 {
+  color: #fbbf24 !important;
+}
+
+[data-camisa="negra"] .text-rose-400 {
+  color: #fb7185 !important;
+}
+
+[data-camisa="negra"] select,
+[data-camisa="negra"] input {
+  background-color: #18181d !important;
+  color: #f4f4f6 !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
 }
 
 .focus-gold:focus-visible {
@@ -372,20 +366,17 @@ body[data-camisa="branca"] {
   box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.55);
 }
 
-/* Faixa diagonal sutil vascaína combinada com textura pontilhada e profundidade */
+/* Faixa diagonal sutil vascaína sem ruído pontilhado */
 .vasco-sash {
-  background-color: #141418;
-  background-image:
-    radial-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(
-      -45deg,
-      transparent 43%,
-      rgba(255, 255, 255, 0.032) 43%,
-      rgba(255, 255, 255, 0.032) 51%,
-      transparent 51%
-    ),
-    linear-gradient(180deg, #18181c 0%, #111114 100%);
-  background-size: 14px 14px, 100% 100%, 100% 100%;
+  background-color: var(--surface-card);
+  background-image: linear-gradient(
+    -45deg,
+    transparent 44%,
+    rgba(255, 255, 255, 0.025) 44%,
+    rgba(255, 255, 255, 0.025) 50%,
+    transparent 50%
+  );
+  background-size: 100% 100%;
 }
 
 /* Divisória estilo canhoto de ingresso com recorte lateral */

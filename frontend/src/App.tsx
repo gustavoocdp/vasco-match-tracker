@@ -10,7 +10,6 @@ import {
   Wallet,
   Flame,
   X,
-  CheckCircle2,
   RefreshCw,
   Ticket,
   Check,
@@ -35,13 +34,10 @@ import { FlowButton } from './components/spell/FlowButton';
 import { AnimatedTabs } from './components/animate-ui/AnimatedTabs';
 import { ThemeSwitch } from './components/animate-ui/ThemeSwitch';
 import { AnimatedCarousel } from './components/animate-ui/AnimatedCarousel';
-import { MaltaGlyphBackground } from './components/animate-ui/MaltaGlyphBackground';
 import { CountingNumber } from './components/animate-ui/CountingNumber';
 import { AnimatedTooltip } from './components/animate-ui/AnimatedTooltip';
 import { AnimatedDialog } from './components/animate-ui/AnimatedDialog';
 import { ScrollProgress } from './components/animate-ui/ScrollProgress';
-import { AnimatedProgress } from './components/animate-ui/AnimatedProgress';
-import { HighlightText } from './components/animate-ui/HighlightText';
 import { TiltCard } from './components/animate-ui/TiltCard';
 import { MagicCard } from './components/magic/MagicCard';
 
@@ -366,9 +362,9 @@ export default function App() {
   const [compararAnoA, setCompararAnoA] = useState<string>('');
   const [compararAnoB, setCompararAnoB] = useState<string>('');
   const [temaCamisa, setTemaCamisa] = useState<'negra' | 'branca'>(() =>
-    typeof window !== 'undefined' && localStorage.getItem('vascheckin_tema') === 'branca'
-      ? 'branca'
-      : 'negra'
+    typeof window !== 'undefined' && localStorage.getItem('vascheckin_tema') === 'negra'
+      ? 'negra'
+      : 'branca'
   );
 
   useEffect(() => {
@@ -759,26 +755,23 @@ export default function App() {
   return (
     <div className="min-h-screen bg-transparent text-zinc-100 pb-16 relative overflow-x-clip">
       <ScrollProgress />
-      <MaltaGlyphBackground isDark={temaCamisa === 'negra'} />
-      {/* Filete tricolor/dourado vascaíno no topo */}
-      <div className="relative z-30 h-[3px] w-full bg-gradient-to-r from-[#C8102E] via-white/80 to-[#D4AF37]" />
 
-      {/* Header com Glassmorphism e altura fixa */}
-      <header className="border-b border-zinc-800/80 bg-zinc-950/80 backdrop-blur-xl sticky top-0 z-30 relative overflow-hidden shadow-[0_8px_30px_-15px_rgba(0,0,0,0.9)]">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 relative sm:min-h-[68px]">
+      {/* Header tonal integrado ao background */}
+      <header className="border-b border-white/[0.06] bg-[#0e0e10]/85 backdrop-blur-md sticky top-0 z-30 relative">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 relative sm:min-h-[64px]">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-            <div className="rounded-xl bg-zinc-900/90 border border-zinc-800 shadow-inner p-1.5 sm:p-2 shrink-0">
+            <div className="rounded-xl bg-zinc-900/90 border border-white/[0.07] p-1.5 sm:p-2 shrink-0">
               <CruzDeMalta className="w-7 h-7 sm:w-8 sm:h-8" />
             </div>
             <div className="min-w-0">
-              <h1 className="font-display font-extrabold tracking-wide uppercase text-white flex items-center gap-1.5 sm:gap-2 leading-none text-xl sm:text-[26px] whitespace-nowrap">
+              <h1 className="font-sans font-semibold tracking-tight text-white flex items-center gap-2 leading-none text-lg sm:text-xl whitespace-nowrap">
                 VasCheckin
-                <span className="font-sans text-[10px] font-bold uppercase tracking-widest px-1.5 sm:px-2 py-0.5 rounded bg-[#D4AF37]/15 border border-[#D4AF37]/30">
+                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-800/80 border border-white/[0.06] tabular-nums">
                   <ShimmerText>1898</ShimmerText>
                 </span>
               </h1>
-              <p className="hidden sm:block text-[11px] sm:text-xs text-zinc-400 leading-snug mt-0.5 truncate">
-                Diário pessoal de arquibancada para registrar presença, gastos e retrospecto em jogos do Vasco • by{' '}
+              <p className="hidden sm:block text-xs text-zinc-400 leading-snug mt-0.5 truncate">
+                Diário pessoal de arquibancada •{' '}
                 <a
                   href="https://github.com/gustavoocdp"
                   target="_blank"
@@ -1038,37 +1031,15 @@ export default function App() {
         {abaAtiva === 'estatisticas' && loading && !stats && <StatsSkeleton />}
 
         {abaAtiva === 'estatisticas' && partidas.length > 0 && (
-          <section className="relative overflow-hidden card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-            {/* Dot Pattern com fade radial */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                backgroundImage:
-                  'radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px)',
-                backgroundSize: '16px 16px',
-                maskImage: 'radial-gradient(ellipse at center, black 35%, transparent 80%)',
-                WebkitMaskImage:
-                  'radial-gradient(ellipse at center, black 35%, transparent 80%)'
-              }}
-            />
-            {/* Spotlight central âmbar/dourado atrás do card ativo */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  'radial-gradient(460px circle at 50% 56%, rgba(234, 179, 8, 0.08), transparent 72%)'
-              }}
-            />
+          <section className="relative overflow-hidden card-elevated border rounded-[20px] p-4 sm:p-5">
             <div className="relative z-10 flex items-center justify-between gap-2 mb-3">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 flex items-center gap-2">
+              <h2 className="text-sm font-medium text-zinc-300 flex items-center gap-2">
                 <Ticket className="w-4 h-4 text-[#D4AF37]" />
-                Últimos Check-ins
+                Últimos check-ins
               </h2>
               <button
                 onClick={() => setAbaAtiva('checkins')}
-                className="text-xs font-semibold text-zinc-400 hover:text-[#D4AF37] transition-colors cursor-pointer"
+                className="text-xs font-medium text-zinc-400 hover:text-[#D4AF37] transition-colors cursor-pointer"
               >
                 Ver todos →
               </button>
@@ -1239,18 +1210,18 @@ export default function App() {
           return (
             <section
               key={`kpi-${filtroAno}-${filtroCompeticao}-${filtroEstadio}`}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-4 animate-fade-slide"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 sm:gap-4 animate-fade-slide"
             >
-              <MagicCard className="lg:col-span-3 card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2 relative">
-                  <span>HISTÓRICO IN LOCO</span>
-                  <Ticket className="w-4 h-4 text-[#D4AF37]" />
+              <MagicCard className="lg:col-span-3 card-elevated border rounded-[20px] p-5">
+                <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2.5 relative">
+                  <span>Histórico in loco</span>
+                  <Ticket className="w-4 h-4 text-zinc-400" />
                 </div>
-                <div className="font-display led-scoreboard text-4xl font-extrabold text-white tabular-nums flex items-baseline gap-1.5 leading-none">
+                <div className="font-sans text-3xl sm:text-4xl font-semibold tracking-tight text-white tabular-nums flex items-baseline gap-1.5 leading-none">
                   <span>
                     <CountingNumber value={stats.total_jogos} />
                   </span>
-                  <span className="font-sans text-sm font-semibold text-zinc-400">
+                  <span className="text-sm font-medium text-zinc-400">
                     {stats.total_jogos === 1 ? 'jogo' : 'jogos'}
                   </span>
                 </div>
@@ -1289,12 +1260,12 @@ export default function App() {
                 </div>
               </MagicCard>
 
-              <MagicCard className="lg:col-span-4 card-elevated border border-[#D4AF37]/30 rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2 relative">
-                  <span>APROVEITAMENTO</span>
+              <MagicCard className="lg:col-span-4 card-elevated card-hero-bento border rounded-[20px] p-5">
+                <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2.5 relative">
+                  <span>Aproveitamento</span>
                   <Trophy className="w-4 h-4 text-[#D4AF37]" />
                 </div>
-                <div className="font-display led-scoreboard text-4xl sm:text-5xl font-extrabold text-[#D4AF37] tabular-nums relative leading-none">
+                <div className="font-sans text-4xl sm:text-[42px] font-semibold tracking-tight text-[#D4AF37] tabular-nums relative leading-none">
                   <CountingNumber value={stats.aproveitamento_percentual} decimals={1} suffix="%" />
                 </div>
                 {/* Barra segmentada V/E/D */}
@@ -1323,13 +1294,13 @@ export default function App() {
                 ) : null}
               </MagicCard>
 
-              <MagicCard className="lg:col-span-2 card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2">
-                  <span>SALDO</span>
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <MagicCard className="lg:col-span-2 card-elevated border rounded-[20px] p-5">
+                <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2.5">
+                  <span>Saldo de gols</span>
+                  <span aria-hidden="true" className="text-sm leading-none">⚽</span>
                 </div>
                 <div
-                  className={`font-display text-4xl font-extrabold tabular-nums leading-none ${
+                  className={`font-sans text-3xl sm:text-4xl font-semibold tracking-tight tabular-nums leading-none ${
                     stats.saldo_gols > 0
                       ? 'text-emerald-400'
                       : stats.saldo_gols < 0
@@ -1344,12 +1315,12 @@ export default function App() {
                 </div>
               </MagicCard>
 
-              <MagicCard className="lg:col-span-3 card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-                <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2 gap-2">
-                  <span>VALOR GASTO COM INGRESSOS</span>
-                  <Wallet className="w-4 h-4 text-zinc-300 shrink-0" />
+              <MagicCard className="lg:col-span-3 card-elevated border rounded-[20px] p-5">
+                <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2.5 gap-2">
+                  <span>Gasto com ingressos</span>
+                  <Wallet className="w-4 h-4 text-zinc-400 shrink-0" />
                 </div>
-                <div className="font-display text-3xl font-extrabold text-white truncate tabular-nums leading-none">
+                <div className="font-sans text-2xl sm:text-3xl font-semibold tracking-tight text-white truncate tabular-nums leading-none">
                   <CountingNumber
                     value={stats.investimento_total}
                     format={(v) => formatarMoeda(v)}
@@ -1374,29 +1345,29 @@ export default function App() {
           const somaMedias = mediaPro + mediaContra;
           const pctPro = somaMedias > 0 ? (mediaPro / somaMedias) * 100 : 50;
           return (
-            <section className="card-elevated border border-zinc-800/90 rounded-2xl grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-zinc-800/80 overflow-hidden">
-              <div className="px-4 py-3.5 flex flex-col justify-between">
-                <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
-                  Média de Gols / Jogo
+            <section className="card-elevated border rounded-[20px] grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 divide-y md:divide-y-0 md:divide-x divide-zinc-800/50 overflow-hidden">
+              <div className="px-4 py-4 flex flex-col justify-between">
+                <div className="text-xs text-zinc-400 font-medium">
+                  Média de gols / jogo
                 </div>
-                <div className="font-display text-xl font-extrabold text-white mt-1 tabular-nums leading-none">
-                  {mediaPro} <span className="font-sans text-[11px] font-medium text-zinc-400">pró</span> •{' '}
+                <div className="font-sans text-xl font-semibold tracking-tight text-white mt-1.5 tabular-nums leading-none">
+                  {mediaPro} <span className="text-xs font-normal text-zinc-400">pró</span> •{' '}
                   <span className="text-zinc-300">{mediaContra}</span>{' '}
-                  <span className="font-sans text-[11px] font-medium text-zinc-500">contra</span>
+                  <span className="text-xs font-normal text-zinc-500">contra</span>
                 </div>
-                <div className="mt-2 h-1 w-full rounded-full bg-zinc-800 overflow-hidden flex">
+                <div className="mt-2.5 h-1 w-full rounded-full bg-zinc-800 overflow-hidden flex">
                   <div style={{ width: `${pctPro}%` }} className="bg-emerald-500 h-full" />
                   <div style={{ width: `${100 - pctPro}%` }} className="bg-rose-500/80 h-full" />
                 </div>
               </div>
 
-              <div className="px-4 py-3.5 flex flex-col justify-between">
-                <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
-                  Clean Sheets / Em Branco
+              <div className="px-4 py-4 flex flex-col justify-between">
+                <div className="text-xs text-zinc-400 font-medium">
+                  Clean sheets
                 </div>
-                <div className="font-display text-xl font-extrabold text-emerald-400 mt-1 tabular-nums leading-none">
+                <div className="font-sans text-xl font-semibold tracking-tight text-emerald-400 mt-1.5 tabular-nums leading-none">
                   {stats.clean_sheets ?? 0}{' '}
-                  <span className="font-sans text-xs font-semibold">
+                  <span className="text-xs font-medium">
                     sem sofrer ({stats.clean_sheets_pct ?? 0}%)
                   </span>
                 </div>
@@ -1416,23 +1387,23 @@ export default function App() {
                     jogos: jogosApos80
                   })
                 }
-                className="w-full h-full text-left px-4 py-3.5 hover:bg-zinc-900/50 transition cursor-pointer flex flex-col justify-between"
+                className="w-full h-full text-left px-4 py-4 bg-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition cursor-pointer flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
-                    Gols no Finalzinho
+                  <span className="text-xs text-zinc-400 font-medium">
+                    Gols no finalzinho
                   </span>
-                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#D4AF37]/15 text-[#D4AF37] border border-[#D4AF37]/30 tabular-nums">
+                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[#D4AF37]/12 text-[#D4AF37] tabular-nums">
                     80&apos;+
                   </span>
                 </div>
-                <div className="font-display text-xl font-extrabold text-[#D4AF37] mt-1 tabular-nums leading-none">
+                <div className="font-sans text-xl font-semibold tracking-tight text-[#D4AF37] mt-1.5 tabular-nums leading-none">
                   {stats.gols_apos_80 ?? 0}{' '}
-                  <span className="font-sans text-xs font-semibold">
+                  <span className="text-xs font-medium">
                     {(stats.gols_apos_80 ?? 0) === 1 ? 'gol' : 'gols'} após 35&apos; 2ºT
                   </span>
                 </div>
-                <div className="text-[11px] text-zinc-500 mt-1.5">Clique para ver jogos →</div>
+                <div className="text-[11px] text-zinc-500 mt-1.5">Ver jogos →</div>
               </button>
               </MagicCard>
 
@@ -1446,27 +1417,27 @@ export default function App() {
                     jogos: vitoriasDeVirada
                   })
                 }
-                className="w-full h-full text-left px-4 py-3.5 hover:bg-zinc-900/50 transition cursor-pointer flex flex-col justify-between"
+                className="w-full h-full text-left px-4 py-4 bg-transparent hover:bg-black/[0.03] dark:hover:bg-white/[0.04] transition cursor-pointer flex flex-col justify-between"
               >
-                <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
-                  Vitórias de Virada
+                <div className="text-xs text-zinc-400 font-medium">
+                  Vitórias de virada
                 </div>
-                <div className="font-display text-xl font-extrabold text-emerald-400 mt-1 tabular-nums leading-none">
+                <div className="font-sans text-xl font-semibold tracking-tight text-emerald-400 mt-1.5 tabular-nums leading-none">
                   {pluralJogos(vitoriasDeVirada.length)}
                 </div>
-                <div className="text-[11px] text-zinc-500 mt-1.5">Clique para ver jogos →</div>
+                <div className="text-[11px] text-zinc-500 mt-1.5">Ver jogos →</div>
               </button>
               </MagicCard>
 
-              <div className="col-span-2 md:col-span-1 px-4 py-3.5 flex flex-col justify-between">
-                <div className="text-[11px] uppercase tracking-wider text-zinc-400 font-medium">
-                  Eficiência Financeira
+              <div className="col-span-2 md:col-span-1 px-4 py-4 flex flex-col justify-between">
+                <div className="text-xs text-zinc-400 font-medium">
+                  Eficiência financeira
                 </div>
                 {stats.investimento_total > 0 ? (
                   <>
-                    <div className="font-display text-xl font-extrabold text-white mt-1 tabular-nums leading-none">
+                    <div className="font-sans text-xl font-semibold tracking-tight text-white mt-1.5 tabular-nums leading-none">
                       {formatarMoeda(stats.custo_por_ponto ?? 0)}
-                      <span className="font-sans text-xs font-medium text-zinc-400">/ponto</span>
+                      <span className="text-xs font-normal text-zinc-400">/ponto</span>
                     </div>
                     <div className="text-[11px] text-zinc-400 mt-1.5 tabular-nums">
                       {formatarMoeda(stats.custo_por_gol ?? 0)} por gol visto
@@ -1484,11 +1455,10 @@ export default function App() {
 
         {/* Desempenho por Estádio */}
         {abaAtiva === 'estatisticas' && stats && Object.keys(stats.por_estadio).length > 0 && (
-          <section className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-            <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-200 mb-3 flex items-center gap-2">
-              <span className="w-0.5 h-4 bg-[#D4AF37] rounded-full shrink-0" />
+          <section className="card-elevated border rounded-[20px] p-5">
+            <h2 className="text-sm font-medium text-zinc-300 mb-3.5 flex items-center gap-2">
               <MapPin className="w-4 h-4 text-[#D4AF37]" />
-              Retrospecto por Estádio
+              Retrospecto por estádio
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
               {Object.entries(stats.por_estadio).map(([estadio, dados]) => {
@@ -1503,8 +1473,9 @@ export default function App() {
                     : aprov === 50
                     ? 'border-l-[#D4AF37]'
                     : 'border-l-rose-500';
-                const barAprov =
-                  aprov > 50 ? 'bg-emerald-500' : aprov === 50 ? 'bg-[#D4AF37]' : 'bg-rose-500';
+                const pctVEst = dados.jogos > 0 ? (dados.vitorias / dados.jogos) * 100 : 0;
+                const pctEEst = dados.jogos > 0 ? (dados.empates / dados.jogos) * 100 : 0;
+                const pctDEst = dados.jogos > 0 ? (dados.derrotas / dados.jogos) * 100 : 0;
                 return (
                   <MagicCard
                     key={estadio}
@@ -1571,8 +1542,10 @@ export default function App() {
                             })}
                         </div>
                       )}
-                      <div className="w-full h-1 rounded-full bg-zinc-800 overflow-hidden">
-                        <AnimatedProgress value={aprov} className={barAprov} />
+                      <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden flex">
+                        {pctVEst > 0 && <div style={{ width: `${pctVEst}%` }} className="bg-emerald-500 h-full" />}
+                        {pctEEst > 0 && <div style={{ width: `${pctEEst}%` }} className="bg-amber-400 h-full" />}
+                        {pctDEst > 0 && <div style={{ width: `${pctDEst}%` }} className="bg-rose-500 h-full" />}
                       </div>
                     </div>
                   </button>
@@ -1585,11 +1558,10 @@ export default function App() {
 
         {/* Recordes Pessoais */}
         {abaAtiva === 'estatisticas' && stats && stats.total_jogos > 0 && (
-          <section className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-            <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-200 mb-3 flex items-center gap-2">
-              <span className="w-0.5 h-4 bg-[#D4AF37] rounded-full shrink-0" />
+          <section className="card-elevated border rounded-[20px] p-5">
+            <h2 className="text-sm font-medium text-zinc-300 mb-3.5 flex items-center gap-2">
               <Award className="w-4 h-4 text-[#D4AF37]" />
-              Recordes Pessoais
+              Recordes pessoais
             </h2>
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <button
@@ -1646,8 +1618,8 @@ export default function App() {
                         )}
                         <div className="flex items-center gap-2.5 mt-2 relative">
                           <img src={VASCO_LOGO_URL} alt="Vasco" className="w-7 h-7 object-contain shrink-0" />
-                          <span className="font-display text-3xl font-extrabold text-[#D4AF37] tabular-nums leading-none">
-                            <HighlightText>{principal.placar}</HighlightText>
+                          <span className="font-display text-3xl font-semibold text-[#D4AF37] tabular-nums leading-none">
+                            {principal.placar}
                           </span>
                           {advLogoMaior && (
                             <img
@@ -1658,7 +1630,10 @@ export default function App() {
                           )}
                         </div>
                         <div className="text-xs font-medium text-zinc-300 mt-1.5 truncate relative">
-                          vs {principal.adversario}
+                          vs {principal.adversario}{' '}
+                          <span className="text-zinc-400 font-normal tabular-nums">
+                            • {formatarData(principal.data_jogo)}
+                          </span>
                         </div>
 
                         {secundarias.length > 0 && (
@@ -1668,21 +1643,26 @@ export default function App() {
                               return (
                                 <div
                                   key={`${item.data_jogo}-${item.adversario}-${idx}`}
-                                  className="flex items-center gap-1.5 min-w-0"
+                                  className="min-w-0"
                                 >
-                                  {logoSec && (
-                                    <img
-                                      src={logoSec}
-                                      alt={item.adversario}
-                                      className="w-4 h-4 object-contain shrink-0"
-                                    />
-                                  )}
-                                  <span className="font-display text-xs font-bold text-[#D4AF37] tabular-nums shrink-0">
-                                    {item.placar}
-                                  </span>
-                                  <span className="text-[11px] text-zinc-400 truncate">
-                                    {item.adversario}
-                                  </span>
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    {logoSec && (
+                                      <img
+                                        src={logoSec}
+                                        alt={item.adversario}
+                                        className="w-4 h-4 object-contain shrink-0"
+                                      />
+                                    )}
+                                    <span className="font-display text-xs font-bold text-[#D4AF37] tabular-nums shrink-0">
+                                      {item.placar}
+                                    </span>
+                                    <span className="text-[11px] text-zinc-300 truncate">
+                                      {item.adversario}
+                                    </span>
+                                  </div>
+                                  <div className="text-[10px] text-zinc-400 mt-0.5 tabular-nums">
+                                    {formatarData(item.data_jogo)}
+                                  </div>
                                 </div>
                               );
                             })}
@@ -2567,11 +2547,10 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="card-elevated border border-zinc-800/90 rounded-2xl p-4 sm:p-5">
-                <h2 className="font-display text-sm sm:text-base font-bold uppercase tracking-wider text-zinc-200 mb-3 flex items-center gap-2">
-                  <span className="w-0.5 h-4 bg-[#D4AF37] rounded-full shrink-0" />
+              <div className="card-elevated border rounded-[20px] p-5">
+                <h2 className="text-sm font-medium text-zinc-300 mb-3.5 flex items-center gap-2">
                   <Wallet className="w-4 h-4 text-[#D4AF37]" />
-                  Extremos de Ingresso
+                  Valores de ingresso
                 </h2>
                 {jogosPagos.length > 0 ? (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
