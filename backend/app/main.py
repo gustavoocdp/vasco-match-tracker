@@ -97,6 +97,19 @@ def health_check():
     return {"status": "online", "clube": "Club de Regatas Vasco da Gama"}
 
 
+def _enriquecer_recentes(db: Session, limite: int = 10, apenas_sem_detalhes: bool = False) -> None:
+    query = db.query(Partida).filter(
+        Partida.fui.is_(True),
+        Partida.status_jogo == "finalizado",
+        Partida.external_id.isnot(None),
+    )
+    if apenas_sem_detalhes:
+        query = query.filter(Partida.gols_detalhes.is_(None))
+    finalizadas = query.order_by(Partida.data_jogo.desc()).limit(limite).all()
+    if finalizadas:
+        enriquecer_gols_partidas(db, finalizadas, limite=limite)
+
+
 @app.get("/partidas", response_model=List[PartidaResponse], tags=["Partidas"])
 def listar_partidas(
     response: Response,
@@ -128,6 +141,12 @@ def listar_partidas(
         try:
             _ultimo_auto_sync = agora_utc
             sincronizar_jogos_vasco(db)
+        except Exception:
+            pass
+
+    if fui is True or not tem_sincronizados or (tem_passado_aberto and pode_auto_sync):
+        try:
+            _enriquecer_recentes(db, limite=5, apenas_sem_detalhes=True)
         except Exception:
             pass
 
@@ -288,7 +307,9 @@ def sincronizar_cron(
     if cron_secret and authorization != f"Bearer {cron_secret}":
         raise HTTPException(status_code=401, detail="Não autorizado.")
     try:
-        return sincronizar_jogos_vasco(db)
+        res = sincronizar_jogos_vasco(db)
+        _enriquecer_recentes(db, limite=15)
+        return res
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Falha ao sincronizar jogos: {exc}")
 
