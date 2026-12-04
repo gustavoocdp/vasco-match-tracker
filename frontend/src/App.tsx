@@ -22,7 +22,8 @@ import {
   Search,
   ArrowLeftRight,
   Eye,
-  EyeOff
+  EyeOff,
+  MoreHorizontal
 } from 'lucide-react';
 import { PartidasSkeleton, StatsSkeleton } from './components/LoadingSkeleton';
 import { BarsSpinner } from './components/spell/BarsSpinner';
@@ -38,6 +39,7 @@ import { CountingNumber } from './components/animate-ui/CountingNumber';
 import { AnimatedTooltip } from './components/animate-ui/AnimatedTooltip';
 import { AnimatedDialog } from './components/animate-ui/AnimatedDialog';
 import { ScrollProgress } from './components/animate-ui/ScrollProgress';
+import { SegmentedProgressBar } from './components/animate-ui/AnimatedProgress';
 import { TiltCard } from './components/animate-ui/TiltCard';
 import { MagicCard } from './components/magic/MagicCard';
 
@@ -432,6 +434,7 @@ export default function App() {
   }, [temaCamisa]);
 
   const [scrolled, setScrolled] = useState(false);
+  const [menuMobileAberto, setMenuMobileAberto] = useState(false);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -888,16 +891,24 @@ export default function App() {
 
       {/* Header tonal integrado ao background */}
       <header className="border-b border-white/[0.06] bg-[#0e0e10]/85 backdrop-blur-md sticky top-0 z-30 relative">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 relative sm:min-h-[64px]">
+        <div
+          className={`max-w-6xl mx-auto px-3 sm:px-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 relative transition-all duration-200 ${
+            scrolled ? 'py-2 sm:py-2.5 sm:min-h-[56px]' : 'py-2.5 sm:py-3 sm:min-h-[64px]'
+          }`}
+        >
           <div className="flex items-center gap-2.5 sm:gap-3 max-w-full">
-            <CruzDeMalta className="w-9 h-9 sm:w-10 sm:h-10 text-zinc-900 dark:text-white" />
+            <CruzDeMalta className="w-8 h-8 sm:w-10 sm:h-10 text-zinc-900 dark:text-white" />
             <div className="min-w-0">
               <h1 className="font-sans tracking-tight flex items-baseline leading-none text-lg sm:text-[22px] whitespace-nowrap -ml-[1px]">
                 <span className="font-normal text-zinc-500">Vas</span>
                 <span className="font-bold text-white">Checkin</span>
                 <span className="font-bold text-[#C8102E]">.</span>
               </h1>
-              <p className="text-[11px] sm:text-xs text-zinc-400 leading-snug mt-1 sm:mt-0.5">
+              <p
+                className={`text-[11px] sm:text-xs text-zinc-400 leading-snug mt-0.5 ${
+                  scrolled ? 'hidden sm:block' : 'block'
+                }`}
+              >
                 Diário de estatísticas e histórico de arquibancada •{' '}
                 <a
                   href="https://github.com/gustavoocdp"
@@ -911,7 +922,8 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-1.5 sm:gap-2 flex-wrap sm:flex-nowrap sm:h-10 shrink-0 ml-auto">
+          {/* Desktop actions */}
+          <div className="hidden sm:flex items-center justify-end gap-2 h-10 shrink-0 ml-auto">
             <ThemeSwitch
               isDark={temaCamisa === 'negra'}
               onToggle={() => setTemaCamisa((t) => (t === 'negra' ? 'branca' : 'negra'))}
@@ -977,8 +989,8 @@ export default function App() {
           </div>
         </div>
 
-        {/* Navegação principal + Sticky Mini-Header (Animate UI Tabs) */}
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 pb-2.5 sm:pb-3 min-h-11 sm:h-12 flex items-center justify-between gap-2 relative">
+        {/* Navegação principal (no mobile fica na mesma faixa do ThemeSwitch e menu condensado) */}
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 pb-2.5 sm:pb-3 min-h-10 sm:h-12 flex items-center justify-between gap-2 relative">
           <AnimatedTabs
             layoutId="tabs-principal"
             value={abaAtiva}
@@ -1018,7 +1030,7 @@ export default function App() {
                       label: (
                         <>
                           <VascoTicketIcon className="w-4 h-4" />
-                          <span>Fazer Check-in</span>
+                          <span>Check-in</span>
                           {stats?.total_pendentes !== undefined && (
                             <span
                               className={`px-1.5 py-0.2 rounded-md text-[10px] font-bold tabular-nums ${
@@ -1039,6 +1051,101 @@ export default function App() {
                 : [])
             ]}
           />
+
+          {/* Mobile compact controls ao lado das abas */}
+          <div className="flex sm:hidden items-center gap-1.5 shrink-0">
+            <ThemeSwitch
+              isDark={temaCamisa === 'negra'}
+              onToggle={() => setTemaCamisa((t) => (t === 'negra' ? 'branca' : 'negra'))}
+            />
+            {adminKey && (
+              <button
+                type="button"
+                onClick={() => setModalNovoAberto(true)}
+                aria-label="Adicionar partida"
+                className="p-2 rounded-xl bg-[#D4AF37] text-black font-semibold cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setMenuMobileAberto((v) => !v)}
+              aria-label="Mais ações"
+              aria-expanded={menuMobileAberto}
+              className="p-2 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-200 cursor-pointer"
+            >
+              <MoreHorizontal className="w-4 h-4" />
+            </button>
+
+            {menuMobileAberto && (
+              <div className="absolute right-3 top-full mt-1 w-48 rounded-2xl card-elevated border p-1.5 shadow-xl z-40 space-y-1">
+                {abaAtiva === 'estatisticas' && stats && stats.total_jogos > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuMobileAberto(false);
+                      setModalShareAberto(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 hover:bg-white/[0.06] cursor-pointer"
+                  >
+                    <Share2 className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    <span>Compartilhar</span>
+                  </button>
+                )}
+                {adminKey ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuMobileAberto(false);
+                        handleBaixarBackup();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 hover:bg-white/[0.06] cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#D4AF37]" />
+                      <span>Baixar Backup</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuMobileAberto(false);
+                        handleSincronizar();
+                      }}
+                      disabled={sincronizando}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 hover:bg-white/[0.06] cursor-pointer disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 text-[#D4AF37] ${sincronizando ? 'animate-spin' : ''}`} />
+                      <span>{sincronizando ? 'Sincronizando...' : 'Sincronizar jogos'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuMobileAberto(false);
+                        sairAdmin();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-400 hover:bg-white/[0.06] cursor-pointer"
+                    >
+                      <Unlock className="w-3.5 h-3.5" />
+                      <span>Sair do Admin</span>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuMobileAberto(false);
+                      setModalLoginAberto(true);
+                    }}
+                    className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 hover:bg-white/[0.06] cursor-pointer"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    <span>Modo Admin</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
           {scrolled && stats && abaAtiva === 'estatisticas' && (
             <div className="hidden md:flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-800 text-[11px] text-zinc-300 tabular-nums animate-fade-slide">
@@ -1068,17 +1175,27 @@ export default function App() {
           </div>
         )}
 
-        {/* Filtro compacto na aba Estatísticas */}
+        {/* Barra de filtros flutuante (sticky) na aba Estatísticas */}
         {abaAtiva === 'estatisticas' && (() => {
           const temFiltro = Boolean(filtroAno || filtroCompeticao || filtroEstadio);
 
           return (
-            <div className="space-y-2.5">
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap min-h-[34px]">
-                  <h2 className="canvas-heading text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">Minhas Estatísticas</h2>
+            <div
+              className={`sticky top-[92px] sm:top-[110px] z-20 rounded-2xl px-3 py-2 border transition-[background-color,border-color,box-shadow] duration-200 ease-out ${
+                scrolled
+                  ? temaCamisa === 'branca'
+                    ? 'bg-[#f4f2ee]/90 border-black/[0.07] backdrop-blur-md shadow-[0_8px_24px_-12px_rgba(20,20,23,0.14)]'
+                    : 'bg-[#121216]/90 border-white/[0.08] backdrop-blur-md shadow-[0_8px_24px_-12px_rgba(0,0,0,0.65)]'
+                  : 'bg-transparent border-transparent shadow-none'
+              }`}
+            >
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 lg:gap-3">
+                <div className="flex items-center gap-2 flex-nowrap min-h-[30px] overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  <h2 className="canvas-heading text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">
+                    Minhas Estatísticas
+                  </h2>
                   {stats && (
-                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 tabular-nums whitespace-nowrap">
+                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 tabular-nums whitespace-nowrap shrink-0">
                       Exibindo {pluralJogos(stats.total_jogos)}
                     </span>
                   )}
@@ -1090,7 +1207,7 @@ export default function App() {
                         setFiltroCompeticao('');
                         setFiltroEstadio('');
                       }}
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-[#D4AF37] transition cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-[#D4AF37] transition cursor-pointer whitespace-nowrap shrink-0"
                     >
                       <X className="w-3 h-3" />
                       <span>Limpar</span>
@@ -1098,13 +1215,14 @@ export default function App() {
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 flex-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pb-0.5 lg:pb-0 shrink-0 max-w-full">
                   {/* Tabs animadas por Ano (Animate UI Tabs) */}
                   <AnimatedTabs
                     layoutId="tabs-ano"
                     value={filtroAno}
                     onChange={setFiltroAno}
-                    buttonClassName="!px-2.5 !py-1 text-[11px] tabular-nums"
+                    className="!flex-nowrap shrink-0"
+                    buttonClassName="!px-2.5 !py-1 text-[11px] tabular-nums whitespace-nowrap shrink-0"
                     items={[
                       { value: '', label: 'Todos' },
                       { value: '2026', label: '2026' },
@@ -1120,7 +1238,7 @@ export default function App() {
                   <select
                     value={filtroCompeticao}
                     onChange={(e) => setFiltroCompeticao(e.target.value)}
-                    className="bg-[#141414] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-[#D4AF37]"
+                    className="bg-[#141414] border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-[#D4AF37] shrink-0"
                   >
                     <option value="">Todas competições</option>
                     {(stats?.opcoes_competicoes || []).map((c) => (
@@ -1133,7 +1251,7 @@ export default function App() {
                   <select
                     value={filtroEstadio}
                     onChange={(e) => setFiltroEstadio(e.target.value)}
-                    className="bg-[#141414] border border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-200 focus:outline-none focus:border-[#D4AF37] max-w-[200px]"
+                    className="bg-[#141414] border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-[#D4AF37] max-w-[170px] sm:max-w-[200px] shrink-0"
                   >
                     <option value="">Todos estádios</option>
                     {(stats?.opcoes_estadios || []).map((est) => (
@@ -1436,12 +1554,15 @@ export default function App() {
                 <div className="font-sans text-4xl sm:text-[42px] font-semibold tracking-tight text-[#D4AF37] tabular-nums relative leading-none">
                   <CountingNumber value={stats.aproveitamento_percentual} decimals={1} suffix="%" />
                 </div>
-                {/* Barra segmentada V/E/D */}
-                <div className="mt-2.5 h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden flex relative">
-                  {pctV > 0 && <div style={{ width: `${pctV}%` }} className="bg-emerald-500 h-full" />}
-                  {pctE > 0 && <div style={{ width: `${pctE}%` }} className="bg-amber-400 h-full" />}
-                  {pctD > 0 && <div style={{ width: `${pctD}%` }} className="bg-rose-500 h-full" />}
-                </div>
+                {/* Barra segmentada V/E/D animada */}
+                <SegmentedProgressBar
+                  className="mt-2.5 h-1.5 relative"
+                  segments={[
+                    { value: pctV, className: 'bg-emerald-500' },
+                    { value: pctE, className: 'bg-amber-400' },
+                    { value: pctD, className: 'bg-rose-500' }
+                  ]}
+                />
                 {stats.sequencia_invicta_atual > 0 ? (
                   <div className="mt-2 text-xs text-zinc-400 flex items-center gap-1 relative">
                     <Flame className="w-3.5 h-3.5 text-orange-400" />
@@ -1519,14 +1640,20 @@ export default function App() {
                   Média de gols / jogo
                 </div>
                 <div className="font-sans text-xl font-semibold tracking-tight text-white mt-1.5 tabular-nums leading-none">
-                  {mediaPro} <span className="text-xs font-normal text-zinc-400">pró</span> •{' '}
-                  <span className="text-zinc-300">{mediaContra}</span>{' '}
+                  <CountingNumber value={mediaPro} format={(v) => String(Number(v.toFixed(2)))} />{' '}
+                  <span className="text-xs font-normal text-zinc-400">pró</span> •{' '}
+                  <span className="text-zinc-300">
+                    <CountingNumber value={mediaContra} format={(v) => String(Number(v.toFixed(2)))} />
+                  </span>{' '}
                   <span className="text-xs font-normal text-zinc-500">contra</span>
                 </div>
-                <div className="mt-2.5 h-1 w-full rounded-full bg-zinc-800 overflow-hidden flex">
-                  <div style={{ width: `${pctPro}%` }} className="bg-emerald-500 h-full" />
-                  <div style={{ width: `${100 - pctPro}%` }} className="bg-rose-500/80 h-full" />
-                </div>
+                <SegmentedProgressBar
+                  className="mt-2.5 h-1"
+                  segments={[
+                    { value: pctPro, className: 'bg-emerald-500' },
+                    { value: 100 - pctPro, className: 'bg-rose-500/80' }
+                  ]}
+                />
               </div>
 
               <div className="px-4 py-4 flex flex-col justify-between">
@@ -1534,13 +1661,14 @@ export default function App() {
                   Clean sheets
                 </div>
                 <div className="font-sans text-xl font-semibold tracking-tight text-emerald-400 mt-1.5 tabular-nums leading-none">
-                  {stats.clean_sheets ?? 0}{' '}
+                  <CountingNumber value={stats.clean_sheets ?? 0} />{' '}
                   <span className="text-xs font-medium">
-                    sem sofrer ({stats.clean_sheets_pct ?? 0}%)
+                    sem sofrer (<CountingNumber value={stats.clean_sheets_pct ?? 0} decimals={1} suffix="%" />)
                   </span>
                 </div>
                 <div className="text-[11px] text-zinc-500 mt-1.5 tabular-nums">
-                  {stats.jogos_sem_marcar ?? 0} sem marcar ({stats.jogos_sem_marcar_pct ?? 0}%)
+                  <CountingNumber value={stats.jogos_sem_marcar ?? 0} /> sem marcar (
+                  <CountingNumber value={stats.jogos_sem_marcar_pct ?? 0} decimals={1} suffix="%" />)
                 </div>
               </div>
 
@@ -1566,7 +1694,7 @@ export default function App() {
                   </span>
                 </div>
                 <div className="font-sans text-xl font-semibold tracking-tight text-[#D4AF37] mt-1.5 tabular-nums leading-none">
-                  {stats.gols_apos_80 ?? 0}{' '}
+                  <CountingNumber value={stats.gols_apos_80 ?? 0} />{' '}
                   <span className="text-xs font-medium">
                     {(stats.gols_apos_80 ?? 0) === 1 ? 'gol' : 'gols'} após 35&apos; 2ºT
                   </span>
@@ -1591,7 +1719,8 @@ export default function App() {
                   Vitórias de virada
                 </div>
                 <div className="font-sans text-xl font-semibold tracking-tight text-emerald-400 mt-1.5 tabular-nums leading-none">
-                  {pluralJogos(vitoriasDeVirada.length)}
+                  <CountingNumber value={vitoriasDeVirada.length} />{' '}
+                  {vitoriasDeVirada.length === 1 ? 'jogo' : 'jogos'}
                 </div>
                 <div className="text-[11px] text-zinc-500 mt-1.5">Ver jogos →</div>
               </button>
@@ -1604,11 +1733,11 @@ export default function App() {
                 {stats.investimento_total > 0 ? (
                   <>
                     <div className="font-sans text-xl font-semibold tracking-tight text-white mt-1.5 tabular-nums leading-none">
-                      {formatarMoeda(stats.custo_por_ponto ?? 0)}
+                      <CountingNumber value={stats.custo_por_ponto ?? 0} format={(v) => formatarMoeda(v)} />
                       <span className="text-xs font-normal text-zinc-400">/ponto</span>
                     </div>
                     <div className="text-[11px] text-zinc-400 mt-1.5 tabular-nums">
-                      {formatarMoeda(stats.custo_por_gol ?? 0)} por gol visto
+                      <CountingNumber value={stats.custo_por_gol ?? 0} format={(v) => formatarMoeda(v)} /> por gol visto
                     </div>
                   </>
                 ) : (
@@ -1678,7 +1807,7 @@ export default function App() {
                         </div>
                       </div>
                       <span className="font-display text-base font-extrabold text-[#D4AF37] bg-[#D4AF37]/10 px-2.5 py-0.5 rounded-lg tabular-nums shrink-0">
-                        {aprov}%
+                        <CountingNumber value={aprov} suffix="%" />
                       </span>
                     </div>
                     <div className="space-y-2">
@@ -1710,11 +1839,14 @@ export default function App() {
                             })}
                         </div>
                       )}
-                      <div className="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden flex">
-                        {pctVEst > 0 && <div style={{ width: `${pctVEst}%` }} className="bg-emerald-500 h-full" />}
-                        {pctEEst > 0 && <div style={{ width: `${pctEEst}%` }} className="bg-amber-400 h-full" />}
-                        {pctDEst > 0 && <div style={{ width: `${pctDEst}%` }} className="bg-rose-500 h-full" />}
-                      </div>
+                      <SegmentedProgressBar
+                        className="h-1.5"
+                        segments={[
+                          { value: pctVEst, className: 'bg-emerald-500' },
+                          { value: pctEEst, className: 'bg-amber-400' },
+                          { value: pctDEst, className: 'bg-rose-500' }
+                        ]}
+                      />
                     </div>
                   </button>
                   </MagicCard>
@@ -1739,10 +1871,12 @@ export default function App() {
               >
                 <div className="text-[11px] text-zinc-400 uppercase font-medium">Maior Sequência Invicta</div>
                 <div className="font-display text-2xl font-extrabold text-white mt-1 tabular-nums leading-none">
-                  {pluralJogos(stats.maior_sequencia_invicta)}
+                  <CountingNumber value={stats.maior_sequencia_invicta} />{' '}
+                  {stats.maior_sequencia_invicta === 1 ? 'jogo' : 'jogos'}
                 </div>
                 <div className="text-[11px] text-zinc-500 mt-1 tabular-nums">
-                  Atual: {pluralJogos(stats.sequencia_invicta_atual)}
+                  Atual: <CountingNumber value={stats.sequencia_invicta_atual} />{' '}
+                  {stats.sequencia_invicta_atual === 1 ? 'jogo' : 'jogos'}
                 </div>
               </button>
 
@@ -1753,10 +1887,12 @@ export default function App() {
               >
                 <div className="text-[11px] text-zinc-400 uppercase font-medium">Maior Sequência de Vitórias</div>
                 <div className="font-display text-2xl font-extrabold text-emerald-400 mt-1 tabular-nums leading-none">
-                  {pluralJogos(stats.maior_sequencia_vitorias)}
+                  <CountingNumber value={stats.maior_sequencia_vitorias} />{' '}
+                  {stats.maior_sequencia_vitorias === 1 ? 'jogo' : 'jogos'}
                 </div>
                 <div className="text-[11px] text-zinc-500 mt-1 tabular-nums">
-                  Atual: {pluralJogos(stats.sequencia_vitorias_atual)}
+                  Atual: <CountingNumber value={stats.sequencia_vitorias_atual} />{' '}
+                  {stats.sequencia_vitorias_atual === 1 ? 'jogo' : 'jogos'}
                 </div>
               </button>
 
@@ -1774,6 +1910,9 @@ export default function App() {
                       item.adversario_logo ||
                       jogosFinalizados.find((p) => p.adversario === item.adversario && p.adversario_logo)?.adversario_logo;
                     const advLogoMaior = resolverLogo(principal);
+                    const [placarV, placarA] = principal.placar
+                      .split(/\s*[x×]\s*/i)
+                      .map((n) => Number(n));
                     return (
                       <>
                         {advLogoMaior && (
@@ -1787,7 +1926,13 @@ export default function App() {
                         <div className="flex items-center gap-2.5 mt-2 relative">
                           <img src={VASCO_LOGO_URL} alt="Vasco" className="w-7 h-7 object-contain shrink-0" />
                           <span className="font-display text-3xl font-semibold text-[#D4AF37] tabular-nums leading-none">
-                            {principal.placar}
+                            {Number.isFinite(placarV) && Number.isFinite(placarA) ? (
+                              <>
+                                <CountingNumber value={placarV} /> x <CountingNumber value={placarA} />
+                              </>
+                            ) : (
+                              principal.placar
+                            )}
                           </span>
                           {advLogoMaior && (
                             <img
@@ -1852,7 +1997,8 @@ export default function App() {
                       {stats.estadio_mais_visitado.nome}
                     </div>
                     <div className="font-display text-lg font-extrabold text-[#D4AF37] mt-0.5 tabular-nums leading-none">
-                      {pluralJogos(stats.estadio_mais_visitado.jogos)}
+                      <CountingNumber value={stats.estadio_mais_visitado.jogos} />{' '}
+                      {stats.estadio_mais_visitado.jogos === 1 ? 'jogo' : 'jogos'}
                     </div>
                   </>
                 ) : (
@@ -1955,7 +2101,7 @@ export default function App() {
                           </div>
                           <span className="text-sm font-bold text-[#D4AF37] bg-[#D4AF37]/10 px-2.5 py-1 rounded-lg tabular-nums shrink-0">
                             <span className="text-[11px] font-medium text-[#D4AF37]/80 mr-1.5">Aproveitamento</span>
-                            {aprov}%
+                            <CountingNumber value={aprov} suffix="%" />
                           </span>
                         </button>
                       );
@@ -1981,14 +2127,21 @@ export default function App() {
                   {casa && fora && (
                     <div className="mb-3 bg-zinc-950/60 border border-zinc-800/80 rounded-xl p-2.5">
                       <div className="flex items-center justify-between text-[11px] font-semibold mb-1.5 tabular-nums">
-                        <span className="text-emerald-400">Casa {aproCasa}%</span>
+                        <span className="text-emerald-400">
+                          Casa <CountingNumber value={aproCasa} suffix="%" />
+                        </span>
                         <span className="text-zinc-500 uppercase text-[9px] tracking-wider">Comparativo</span>
-                        <span className="text-rose-400">Fora {aproFora}%</span>
+                        <span className="text-rose-400">
+                          Fora <CountingNumber value={aproFora} suffix="%" />
+                        </span>
                       </div>
-                      <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden flex">
-                        <div style={{ width: `${splitCasa}%` }} className="bg-emerald-500 h-full" />
-                        <div style={{ width: `${100 - splitCasa}%` }} className="bg-rose-500/80 h-full" />
-                      </div>
+                      <SegmentedProgressBar
+                        className="h-1.5"
+                        segments={[
+                          { value: splitCasa, className: 'bg-emerald-500' },
+                          { value: 100 - splitCasa, className: 'bg-rose-500/80' }
+                        ]}
+                      />
                     </div>
                   )}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -2010,17 +2163,20 @@ export default function App() {
                             <div className="flex items-center justify-between">
                               <span className="font-semibold text-xs text-white">{mando}</span>
                               <span className="font-display text-lg font-extrabold text-[#D4AF37] tabular-nums leading-none">
-                                {aprov}%
+                                <CountingNumber value={aprov} suffix="%" />
                               </span>
                             </div>
                             <div className="text-[11px] text-zinc-400 tabular-nums">
                               {dados.jogos}j • {dados.vitorias}V • {dados.empates}E • {dados.derrotas}D
                             </div>
-                            <div className="h-1 w-full rounded-full bg-zinc-800 overflow-hidden flex">
-                              {pV > 0 && <div style={{ width: `${pV}%` }} className="bg-emerald-500 h-full" />}
-                              {pE > 0 && <div style={{ width: `${pE}%` }} className="bg-amber-400 h-full" />}
-                              {pD > 0 && <div style={{ width: `${pD}%` }} className="bg-rose-500 h-full" />}
-                            </div>
+                            <SegmentedProgressBar
+                              className="h-1"
+                              segments={[
+                                { value: pV, className: 'bg-emerald-500' },
+                                { value: pE, className: 'bg-amber-400' },
+                                { value: pD, className: 'bg-rose-500' }
+                              ]}
+                            />
                           </div>
                         );
                       })}
@@ -2161,15 +2317,21 @@ export default function App() {
                         <div className="text-xs text-zinc-400 tabular-nums">
                           {adv.vitorias}V • {adv.empates}E • {adv.derrotas}D • Gols: {adv.gols_pro}x{adv.gols_contra}
                         </div>
-                        <div className="mt-1.5 h-1 w-full rounded-full bg-zinc-800 overflow-hidden flex">
-                          {pctV > 0 && <div style={{ width: `${pctV}%` }} className="bg-emerald-500 h-full" />}
-                          {pctE > 0 && <div style={{ width: `${pctE}%` }} className="bg-amber-400 h-full" />}
-                          {pctD > 0 && <div style={{ width: `${pctD}%` }} className="bg-rose-500/80 h-full" />}
-                        </div>
+                        <SegmentedProgressBar
+                          className="mt-1.5 h-1"
+                          segments={[
+                            { value: pctV, className: 'bg-emerald-500' },
+                            { value: pctE, className: 'bg-amber-400' },
+                            { value: pctD, className: 'bg-rose-500/80' }
+                          ]}
+                        />
                       </div>
                     </div>
                     <span className="text-xs font-bold bg-zinc-800/90 border border-zinc-700/70 text-zinc-200 px-2.5 py-1 rounded-lg shrink-0 tabular-nums relative">
-                      {pluralJogos(adv.jogos)} • <span className={corAprovTexto}>{aprov}%</span>
+                      {pluralJogos(adv.jogos)} •{' '}
+                      <span className={corAprovTexto}>
+                        <CountingNumber value={aprov} suffix="%" />
+                      </span>
                     </span>
                   </button>
                 );
@@ -2638,11 +2800,14 @@ export default function App() {
                         )}
                       </div>
                       {temJogos && (
-                        <div className="w-full h-1 rounded-full bg-zinc-800 overflow-hidden flex">
-                          {pMesV > 0 && <div style={{ width: `${pMesV}%` }} className="bg-emerald-500 h-full" />}
-                          {pMesE > 0 && <div style={{ width: `${pMesE}%` }} className="bg-amber-400 h-full" />}
-                          {pMesD > 0 && <div style={{ width: `${pMesD}%` }} className="bg-rose-500 h-full" />}
-                        </div>
+                        <SegmentedProgressBar
+                          className="h-1"
+                          segments={[
+                            { value: pMesV, className: 'bg-emerald-500' },
+                            { value: pMesE, className: 'bg-amber-400' },
+                            { value: pMesD, className: 'bg-rose-500' }
+                          ]}
+                        />
                       )}
                     </button>
                   );
@@ -2738,7 +2903,7 @@ export default function App() {
                           Mais Caro
                         </div>
                         <div className="font-display text-2xl font-extrabold text-rose-400 mt-1 tabular-nums leading-none">
-                          {formatarMoeda(maisCaro.valor_ingresso)}
+                          <CountingNumber value={maisCaro.valor_ingresso} format={(v) => formatarMoeda(v)} />
                         </div>
                         <div className="text-xs text-zinc-300 mt-1.5 truncate">
                           vs {maisCaro.adversario} ({maisCaro.gols_vasco}×{maisCaro.gols_adversario})
@@ -2764,7 +2929,7 @@ export default function App() {
                           Mais Barato
                         </div>
                         <div className="font-display text-2xl font-extrabold text-emerald-400 mt-1 tabular-nums leading-none">
-                          {formatarMoeda(maisBarato.valor_ingresso)}
+                          <CountingNumber value={maisBarato.valor_ingresso} format={(v) => formatarMoeda(v)} />
                         </div>
                         <div className="text-xs text-zinc-300 mt-1.5 truncate">
                           vs {maisBarato.adversario} ({maisBarato.gols_vasco}×{maisBarato.gols_adversario})
