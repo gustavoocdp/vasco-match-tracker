@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useState } from 'react';
+import { Fragment, useEffect, useId, useState } from 'react';
 import {
   Trophy,
   Plus,
@@ -11,7 +11,6 @@ import {
   Flame,
   X,
   RefreshCw,
-  Ticket,
   Check,
   Edit3,
   Award,
@@ -25,7 +24,6 @@ import {
 } from 'lucide-react';
 import { PartidasSkeleton, StatsSkeleton } from './components/LoadingSkeleton';
 import { BarsSpinner } from './components/spell/BarsSpinner';
-import { ShimmerText } from './components/spell/ShimmerText';
 import { FallbackAvatar } from './components/spell/FallbackAvatar';
 import { CopyButton } from './components/spell/CopyButton';
 import { BlurReveal } from './components/spell/BlurReveal';
@@ -242,11 +240,49 @@ async function fetchComRetry(input: string, init?: RequestInit, tentativas = 2):
 
 function CruzDeMalta({ className = 'w-8 h-8' }: { className?: string }) {
   return (
-    <img
-      src="/cruz-de-malta.png"
-      alt="Cruz de Malta - Vasco da Gama"
-      className={`${className} object-contain`}
-    />
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-label="Cruz de Malta - Vasco da Gama"
+      className={`${className} shrink-0`}
+    >
+      <path
+        d="M 12.5 6 L 51.5 6 Q 20.8 43.5 58 12.5 L 58 51.5 Q 20.8 20.5 51.5 58 L 12.5 58 Q 43.2 20.5 6 51.5 L 6 12.5 Q 43.2 43.5 12.5 6 Z"
+        fill="#C8102E"
+      />
+    </svg>
+  );
+}
+
+function VascoTicketIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  const clipId = useId();
+  return (
+    <svg
+      viewBox="0 0 64 64"
+      fill="none"
+      aria-hidden="true"
+      className={`${className} shrink-0`}
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <path d="M 6 16 Q 6 12 10 12 L 54 12 Q 58 12 58 16 L 58 26 A 5.5 5.5 0 0 0 58 38 L 58 48 Q 58 52 54 52 L 10 52 Q 6 52 6 48 L 6 38 A 5.5 5.5 0 0 0 6 26 Z" />
+        </clipPath>
+      </defs>
+      <path
+        d="M 6 16 Q 6 12 10 12 L 54 12 Q 58 12 58 16 L 58 26 A 5.5 5.5 0 0 0 58 38 L 58 48 Q 58 52 54 52 L 10 52 Q 6 52 6 48 L 6 38 A 5.5 5.5 0 0 0 6 26 Z"
+        fill="#141417"
+        stroke="currentColor"
+        strokeOpacity="0.2"
+        strokeWidth="2"
+      />
+      <g clipPath={`url(#${clipId})`}>
+        <polygon points="10,54 44,10 56,10 22,54" fill="#FFFFFF" />
+      </g>
+      <path
+        d="M 24.2 21.5 L 39.8 21.5 Q 27.5 36.5 42.5 24.2 L 42.5 39.8 Q 27.5 27.5 39.8 42.5 L 24.2 42.5 Q 36.5 27.5 21.5 39.8 L 21.5 24.2 Q 36.5 36.5 24.2 21.5 Z"
+        fill="#C8102E"
+      />
+    </svg>
   );
 }
 
@@ -256,6 +292,23 @@ function BolaIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
       <circle cx="12" cy="12" r="9.5" />
       <polygon points="12,7 15.8,9.8 14.3,14.2 9.7,14.2 8.2,9.8" fill="currentColor" fillOpacity="0.25" />
       <path d="M12 2.5V7M21 9.5l-5.2.3M17.5 19.5l-3.2-5.3M6.5 19.5l3.2-5.3M3 9.5l5.2.3" />
+    </svg>
+  );
+}
+
+function ChuteiraIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M3 16.5h17.2a1.3 1.3 0 0 0 1.2-1.8c-.4-1-1.3-1.8-2.6-2.1l-4.6-1.1L10.5 7 4 9.2v6a1.3 1.3 0 0 0 1.3 1.3z" />
+      <path d="M6 16.5v2M10.5 16.5v2M15 16.5v2M19 16.5v2" />
     </svg>
   );
 }
@@ -760,15 +813,12 @@ export default function App() {
       <header className="border-b border-white/[0.06] bg-[#0e0e10]/85 backdrop-blur-md sticky top-0 z-30 relative">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 relative sm:min-h-[64px]">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-            <div className="rounded-xl bg-zinc-900/90 border border-white/[0.07] p-1.5 sm:p-2 shrink-0">
-              <CruzDeMalta className="w-7 h-7 sm:w-8 sm:h-8" />
-            </div>
+            <CruzDeMalta className="w-9 h-9 sm:w-10 sm:h-10 text-zinc-900 dark:text-white" />
             <div className="min-w-0">
-              <h1 className="font-sans font-semibold tracking-tight text-white flex items-center gap-2 leading-none text-lg sm:text-xl whitespace-nowrap">
-                VasCheckin
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-zinc-800/80 border border-white/[0.06] tabular-nums">
-                  <ShimmerText>1898</ShimmerText>
-                </span>
+              <h1 className="font-sans tracking-tight flex items-baseline leading-none text-lg sm:text-[22px] whitespace-nowrap -ml-[1px]">
+                <span className="font-normal text-zinc-500">Vas</span>
+                <span className="font-bold text-white">Checkin</span>
+                <span className="font-bold text-[#C8102E]">.</span>
               </h1>
               <p className="hidden sm:block text-xs text-zinc-400 leading-snug mt-0.5 truncate">
                 Diário pessoal de arquibancada •{' '}
@@ -890,7 +940,7 @@ export default function App() {
                       value: 'fazer-checkin' as const,
                       label: (
                         <>
-                          <Ticket className="w-3.5 h-3.5" />
+                          <VascoTicketIcon className="w-4 h-4" />
                           <span>Fazer Check-in</span>
                           {stats?.total_pendentes !== undefined && (
                             <span
@@ -1034,7 +1084,7 @@ export default function App() {
           <section className="relative overflow-hidden card-elevated border rounded-[20px] p-4 sm:p-5">
             <div className="relative z-10 flex items-center justify-between gap-2 mb-3">
               <h2 className="text-sm font-medium text-zinc-300 flex items-center gap-2">
-                <Ticket className="w-4 h-4 text-[#D4AF37]" />
+                <VascoTicketIcon className="w-5 h-5" />
                 Últimos check-ins
               </h2>
               <button
@@ -1185,7 +1235,7 @@ export default function App() {
                       </span>
                       {p.valor_ingresso ? (
                         <span className="flex items-center gap-1.5 font-semibold text-zinc-200 tabular-nums shrink-0">
-                          <Ticket className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+                          <VascoTicketIcon className="w-4 h-4 shrink-0" />
                           {formatarMoeda(p.valor_ingresso)}
                         </span>
                       ) : null}
@@ -1215,7 +1265,7 @@ export default function App() {
               <MagicCard className="lg:col-span-3 card-elevated border rounded-[20px] p-5">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2.5 relative">
                   <span>Histórico in loco</span>
-                  <Ticket className="w-4 h-4 text-zinc-400" />
+                  <VascoTicketIcon className="w-5 h-5" />
                 </div>
                 <div className="font-sans text-3xl sm:text-4xl font-semibold tracking-tight text-white tabular-nums flex items-baseline gap-1.5 leading-none">
                   <span>
@@ -1297,7 +1347,7 @@ export default function App() {
               <MagicCard className="lg:col-span-2 card-elevated border rounded-[20px] p-5">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2.5">
                   <span>Saldo de gols</span>
-                  <span aria-hidden="true" className="text-sm leading-none">⚽</span>
+                  <BolaIcon className="w-4 h-4 text-emerald-400" />
                 </div>
                 <div
                   className={`font-sans text-3xl sm:text-4xl font-semibold tracking-tight tabular-nums leading-none ${
@@ -2174,7 +2224,7 @@ export default function App() {
               {
                 key: 'assistentes',
                 titulo: 'Assistentes',
-                icone: <Award className="w-4 h-4 text-[#D4AF37]" />,
+                icone: <ChuteiraIcon className="w-4 h-4 text-[#D4AF37]" />,
                 lista: stats.assistencias_vasco || [],
                 valorFn: (i: JogadorStat) => i.assistencias || 0,
                 badgeFn: (i: JogadorStat) =>
@@ -3220,7 +3270,7 @@ export default function App() {
                       <div className="flex items-center gap-2 shrink-0">
                         {p.fui && (
                           <span className="flex items-center gap-1.5 font-semibold text-zinc-200 tabular-nums">
-                            <Ticket className="w-3.5 h-3.5 text-[#D4AF37]" />
+                            <VascoTicketIcon className="w-4 h-4" />
                             {formatarMoeda(p.custo_total)}
                           </span>
                         )}
@@ -3242,7 +3292,7 @@ export default function App() {
                                 </>
                               ) : (
                                 <>
-                                  <Ticket className="w-3.5 h-3.5" />
+                                  <VascoTicketIcon className="w-4 h-4" />
                                   <span>Check-in</span>
                                 </>
                               )}
@@ -3324,7 +3374,7 @@ export default function App() {
           <div className="bg-[#161616] border border-zinc-800 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
               <h3 className="font-bold text-white flex items-center gap-2">
-                <Ticket className="w-5 h-5 text-[#D4AF37]" />
+                <VascoTicketIcon className="w-5 h-5" />
                 Check-in na Arquibancada
               </h3>
               <button
@@ -3925,7 +3975,7 @@ export default function App() {
                           <span className="truncate">{p.estadio}</span>
                         </span>
                         <span className="flex items-center gap-1.5 tabular-nums font-medium text-zinc-300 shrink-0">
-                          <Ticket className="w-3.5 h-3.5 text-[#D4AF37]" />
+                          <VascoTicketIcon className="w-4 h-4" />
                           {formatarMoeda(p.custo_total)}
                         </span>
                       </div>
