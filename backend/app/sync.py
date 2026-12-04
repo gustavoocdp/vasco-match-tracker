@@ -451,6 +451,25 @@ def buscar_elenco_365scores() -> dict[str, dict]:
 
 _CACHE_365_BUSCA: dict[str, Optional[dict]] = {}
 
+# Mapeamento explícito (nome normalizado -> athlete ID na 365Scores) para evitar homônimos na busca
+OVERRIDES_365_ATLETAS: dict[str, int] = {
+    "rayan": 127470,  # Rayan Vitor (ex-Vasco, Bournemouth) — evita Rayan Cherki
+}
+
+
+def _selecionar_atleta_365(athletes: list[dict], chave: str) -> Optional[dict]:
+    if not athletes:
+        return None
+    override_id = OVERRIDES_365_ATLETAS.get(chave)
+    if override_id is not None:
+        for a in athletes:
+            if a.get("id") == override_id:
+                return a
+    for a in athletes:
+        if _norm_nome_jogador(a.get("name") or "") == chave:
+            return a
+    return athletes[0]
+
 
 def buscar_jogadores_365_em_lote(nomes: list[str]) -> dict[str, dict]:
     """Busca foto e posição na 365Scores para jogadores fora do elenco atual (com cache)."""
@@ -478,9 +497,9 @@ def buscar_jogadores_365_em_lote(nomes: list[str]) -> dict[str, dict]:
             with urllib.request.urlopen(req, timeout=5) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             athletes = data.get("athletes") or []
-            if not athletes:
+            a = _selecionar_atleta_365(athletes, chave)
+            if not a:
                 return chave, None
-            a = athletes[0]
             aid = a.get("id")
             if not aid:
                 return chave, None
