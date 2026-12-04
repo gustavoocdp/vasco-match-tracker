@@ -435,6 +435,43 @@ export default function App() {
 
   const [scrolled, setScrolled] = useState(false);
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
+  const menuMobileRef = useRef<HTMLDivElement>(null);
+  const menuHistoryPushedRef = useRef(false);
+
+  useEffect(() => {
+    if (!menuMobileAberto) return;
+
+    if (!menuHistoryPushedRef.current) {
+      window.history.pushState({ vascheckinMenu: true }, '');
+      menuHistoryPushedRef.current = true;
+    }
+
+    const handlePointerDown = (e: PointerEvent) => {
+      if (menuMobileRef.current && !menuMobileRef.current.contains(e.target as Node)) {
+        setMenuMobileAberto(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuMobileAberto(false);
+    };
+    const handlePopState = () => {
+      menuHistoryPushedRef.current = false;
+      setMenuMobileAberto(false);
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('popstate', handlePopState);
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('popstate', handlePopState);
+      if (menuHistoryPushedRef.current) {
+        menuHistoryPushedRef.current = false;
+        window.history.back();
+      }
+    };
+  }, [menuMobileAberto]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -1053,7 +1090,7 @@ export default function App() {
           />
 
           {/* Mobile compact controls ao lado das abas */}
-          <div className="flex sm:hidden items-center gap-1.5 shrink-0">
+          <div ref={menuMobileRef} className="flex sm:hidden items-center gap-1.5 shrink-0">
             <ThemeSwitch
               isDark={temaCamisa === 'negra'}
               onToggle={() => setTemaCamisa((t) => (t === 'negra' ? 'branca' : 'negra'))}
