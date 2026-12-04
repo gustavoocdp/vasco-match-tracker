@@ -423,14 +423,14 @@ export default function App() {
   const [compararAnoA, setCompararAnoA] = useState<string>('');
   const [compararAnoB, setCompararAnoB] = useState<string>('');
   const [temaCamisa, setTemaCamisa] = useState<'negra' | 'branca'>(() =>
-    typeof window !== 'undefined' && localStorage.getItem('vascheckin_tema') === 'negra'
+    typeof window !== 'undefined' && localStorage.getItem('vascheckin_tema_v2') === 'negra'
       ? 'negra'
       : 'branca'
   );
 
   useEffect(() => {
     document.documentElement.setAttribute('data-camisa', temaCamisa);
-    localStorage.setItem('vascheckin_tema', temaCamisa);
+    localStorage.setItem('vascheckin_tema_v2', temaCamisa);
   }, [temaCamisa]);
 
   const [scrolled, setScrolled] = useState(false);
