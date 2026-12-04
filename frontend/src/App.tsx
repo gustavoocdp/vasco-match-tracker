@@ -821,7 +821,7 @@ export default function App() {
                 <span className="font-bold text-[#C8102E]">.</span>
               </h1>
               <p className="hidden sm:block text-xs text-zinc-400 leading-snug mt-0.5 truncate">
-                Diário pessoal de arquibancada •{' '}
+                Diário pessoal de estatísticas e histórico de arquibancada •{' '}
                 <a
                   href="https://github.com/gustavoocdp"
                   target="_blank"
