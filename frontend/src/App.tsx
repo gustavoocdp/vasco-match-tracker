@@ -1646,7 +1646,7 @@ export default function App() {
               <MagicCard className="lg:col-span-3 card-elevated border rounded-[20px] p-5">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2.5 gap-2">
                   <span>Gasto com ingressos</span>
-                  <Wallet className="w-4 h-4 text-zinc-400 shrink-0" />
+                  <VascoTicketIcon className="w-5 h-5" />
                 </div>
                 <div className="font-sans text-2xl sm:text-3xl font-semibold tracking-tight text-white truncate tabular-nums leading-none">
                   <CountingNumber
