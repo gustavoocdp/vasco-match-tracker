@@ -452,6 +452,42 @@ body[data-camisa="branca"] {
   background-color: rgba(212, 175, 55, 0.55);
 }
 
+/* Barra de rolagem suave em off-white no modo Claro */
+[data-camisa="branca"] * {
+  scrollbar-color: #d8d3c9 transparent;
+}
+
+[data-camisa="branca"] *::-webkit-scrollbar-thumb {
+  background-color: #d8d3c9;
+}
+
+[data-camisa="branca"] *::-webkit-scrollbar-thumb:hover {
+  background-color: #bdb5a7;
+}
+
+/* Barra de rolagem ultra-sutil para a faixa de adversários */
+.scrollbar-subtle {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+
+.scrollbar-subtle::-webkit-scrollbar {
+  height: 4px;
+}
+
+.scrollbar-subtle::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+
+[data-camisa="branca"] .scrollbar-subtle {
+  scrollbar-color: rgba(20, 20, 23, 0.14) transparent;
+}
+
+[data-camisa="branca"] .scrollbar-subtle::-webkit-scrollbar-thumb {
+  background-color: rgba(20, 20, 23, 0.14);
+}
+
 /* Anti-Slop: 8-State Interactive Feedback & Accessibility Focus Rings */
 button,
 [role="button"],

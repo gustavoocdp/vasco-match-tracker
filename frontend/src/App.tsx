@@ -2120,7 +2120,29 @@ export default function App() {
             });
             mapa.set(p.adversario, atual);
           }
-          return <LogosMarquee items={Array.from(mapa.values())} />;
+          return (
+            <LogosMarquee
+              items={Array.from(mapa.values())}
+              onSelectItem={(nomeTime) => {
+                const jogosTime = jogosFinalizados.filter(
+                  (p) => p.adversario.toLowerCase() === nomeTime.toLowerCase()
+                );
+                const advStat = stats?.ranking_adversarios.find(
+                  (a) => a.adversario.toLowerCase() === nomeTime.toLowerCase()
+                );
+                if (advStat) {
+                  abrirModalAdversario(advStat);
+                } else {
+                  setJogosModal({
+                    titulo: `Vasco × ${nomeTime}`,
+                    subtitulo: pluralJogos(jogosTime.length),
+                    logo: mapa.get(nomeTime)?.logo,
+                    jogos: jogosTime
+                  });
+                }
+              }}
+            />
+          );
         })()}
 
         {/* Retrospecto por Competição + Mando de Campo | Ranking de Adversários */}
@@ -2433,41 +2455,32 @@ export default function App() {
 
                   {/* Seletor segmentado de ordenação + Busca por time */}
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <div className="flex flex-wrap items-center gap-1.5 bg-zinc-900/90 p-1 rounded-xl border border-zinc-800 w-fit">
-                      <button
-                        type="button"
-                        onClick={() => setAbaAdversario('fregueses')}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                          abaAdversario === 'fregueses'
-                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                            : 'text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        Maiores Fregueses
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAbaAdversario('enfrentados')}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                          abaAdversario === 'enfrentados'
-                            ? 'bg-[#D4AF37] text-black'
-                            : 'text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        Mais Enfrentados
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setAbaAdversario('algozes')}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition cursor-pointer ${
-                          abaAdversario === 'algozes'
-                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                            : 'text-zinc-400 hover:text-white'
-                        }`}
-                      >
-                        Algozes
-                      </button>
-                    </div>
+                    <AnimatedTabs
+                      layoutId="tabs-adversario"
+                      value={abaAdversario}
+                      onChange={setAbaAdversario}
+                      buttonClassName="!px-2.5 !py-1 text-[11px]"
+                      items={[
+                        {
+                          value: 'fregueses',
+                          label: 'Maiores Fregueses',
+                          activeClassName: temaCamisa === 'branca' ? 'text-[#141417]' : 'text-emerald-300',
+                          pillClassName: 'bg-emerald-500/20 border border-emerald-500/30'
+                        },
+                        {
+                          value: 'enfrentados',
+                          label: 'Mais Enfrentados',
+                          activeClassName: 'text-black',
+                          pillClassName: 'bg-[#D4AF37]'
+                        },
+                        {
+                          value: 'algozes',
+                          label: 'Algozes',
+                          activeClassName: temaCamisa === 'branca' ? 'text-[#141417]' : 'text-rose-300',
+                          pillClassName: 'bg-rose-500/20 border border-rose-500/30'
+                        }
+                      ]}
+                    />
 
                     <div className="relative flex-1 min-w-[140px] max-w-[200px]">
                       <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -4205,19 +4218,19 @@ export default function App() {
                       {
                         value: 'V',
                         label: 'Vitórias',
-                        activeClassName: 'text-emerald-200',
+                        activeClassName: temaCamisa === 'branca' ? 'text-[#141417]' : 'text-emerald-200',
                         pillClassName: 'bg-emerald-500/25 border border-emerald-500/30'
                       },
                       {
                         value: 'E',
                         label: 'Empates',
-                        activeClassName: 'text-amber-200',
+                        activeClassName: temaCamisa === 'branca' ? 'text-[#141417]' : 'text-amber-200',
                         pillClassName: 'bg-amber-500/25 border border-amber-500/30'
                       },
                       {
                         value: 'D',
                         label: 'Derrotas',
-                        activeClassName: 'text-rose-200',
+                        activeClassName: temaCamisa === 'branca' ? 'text-[#141417]' : 'text-rose-200',
                         pillClassName: 'bg-rose-500/25 border border-rose-500/30'
                       }
                     ]}

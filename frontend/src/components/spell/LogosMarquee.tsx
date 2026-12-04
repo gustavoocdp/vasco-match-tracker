@@ -17,13 +17,14 @@ export interface MarqueeItem {
 
 interface LogosMarqueeProps {
   items: MarqueeItem[];
+  onSelectItem?: (name: string) => void;
 }
 
 /**
- * Infinite scrolling opponent crests marquee with an Animate UI-style HoverCard
- * displaying all matches against each team.
+ * Scrollable opponent crests strip sorted by match count,
+ * with hover summary card and click-to-open match modal.
  */
-export function LogosMarquee({ items }: LogosMarqueeProps) {
+export function LogosMarquee({ items, onSelectItem }: LogosMarqueeProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<number | null>(null);
   const [hovered, setHovered] = useState<{
@@ -31,12 +32,12 @@ export function LogosMarquee({ items }: LogosMarqueeProps) {
     leftPct: number;
   } | null>(null);
 
-  const validItems = items.filter((item) => item.logo && item.matches.length > 0);
+  const validItems = items
+    .filter((item) => item.logo && item.matches.length > 0)
+    .sort((a, b) => b.matches.length - a.matches.length);
   if (validItems.length < 3) {
     return null;
   }
-
-  const repeated = [...validItems, ...validItems];
 
   function cancelClose() {
     if (closeTimerRef.current !== null) {
@@ -73,20 +74,19 @@ export function LogosMarquee({ items }: LogosMarqueeProps) {
           Adversários enfrentados ({validItems.length})
         </span>
       </div>
-      <div
-        className="relative overflow-hidden py-2.5 border-y border-zinc-800/70 bg-zinc-950/40 rounded-xl"
-        style={{
-          maskImage:
-            'linear-gradient(to right, transparent, black 10%, black 90%, transparent)'
-        }}
-      >
-        <div className="flex w-max items-center gap-4 animate-[spell-marquee_68s_linear_infinite] hover:[animation-play-state:paused]">
-          {repeated.map((item, idx) => (
-            <div
-              key={`${item.name}-${idx}`}
-              onMouseEnter={(e) => handleEnter(item, e)}
+      <div className="py-2.5 px-2.5 border border-zinc-800/70 bg-zinc-950/40 rounded-xl">
+        <div className="scrollbar-subtle flex items-center gap-2.5 overflow-x-auto pb-1.5">
+          {validItems.map((item) => (
+            <button
+              key={item.name}
+              type="button"
+              onClick={() => {
+                setHovered(null);
+                onSelectItem?.(item.name);
+              }}
+              onMouseEnter={(e) => handleEnter(item, e as unknown as React.MouseEvent<HTMLDivElement>)}
               onMouseLeave={scheduleClose}
-              className="flex items-center gap-2 shrink-0 px-3 py-1.5 rounded-lg bg-zinc-900/80 border border-zinc-800/90 hover:border-[#D4AF37]/50 transition-colors cursor-default"
+              className="flex items-center gap-2 shrink-0 px-3 py-1.5 rounded-lg bg-zinc-900/80 border border-zinc-800/90 hover:border-[#D4AF37]/50 transition-colors cursor-pointer"
             >
               {item.logo && (
                 <img
@@ -101,7 +101,7 @@ export function LogosMarquee({ items }: LogosMarqueeProps) {
               <span className="text-[10px] font-bold text-[#D4AF37] tabular-nums">
                 {item.matches.length}
               </span>
-            </div>
+            </button>
           ))}
         </div>
       </div>
