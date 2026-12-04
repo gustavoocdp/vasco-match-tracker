@@ -812,7 +812,7 @@ export default function App() {
       {/* Header tonal integrado ao background */}
       <header className="border-b border-white/[0.06] bg-[#0e0e10]/85 backdrop-blur-md sticky top-0 z-30 relative">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 relative sm:min-h-[64px]">
-          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 max-w-full">
             <CruzDeMalta className="w-9 h-9 sm:w-10 sm:h-10 text-zinc-900 dark:text-white" />
             <div className="min-w-0">
               <h1 className="font-sans tracking-tight flex items-baseline leading-none text-lg sm:text-[22px] whitespace-nowrap -ml-[1px]">
@@ -820,8 +820,8 @@ export default function App() {
                 <span className="font-bold text-white">Checkin</span>
                 <span className="font-bold text-[#C8102E]">.</span>
               </h1>
-              <p className="hidden sm:block text-xs text-zinc-400 leading-snug mt-0.5 truncate">
-                Diário pessoal de estatísticas e histórico de arquibancada •{' '}
+              <p className="text-[11px] sm:text-xs text-zinc-400 leading-snug mt-1 sm:mt-0.5">
+                Diário de estatísticas e histórico de arquibancada por{' '}
                 <a
                   href="https://github.com/gustavoocdp"
                   target="_blank"
