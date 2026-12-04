@@ -191,7 +191,8 @@ const ANOS_FILTRO: string[] = [
   '2019'
 ];
 
-const VASCO_LOGO_URL = 'https://a.espncdn.com/i/teamlogos/soccer/500/3454.png';
+const VASCO_LOGO_URL =
+  'https://imagecache.365scores.com/image/upload/f_png,w_256,h_256,c_limit,q_auto:eco,dpr_2/v7/Competitors/1227';
 
 const COMPETICAO_LOGOS: Record<string, string> = {
   brasileirao: 'https://a.espncdn.com/i/leaguelogos/soccer/500/85.png',
