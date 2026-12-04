@@ -442,6 +442,8 @@ export default function App() {
   }, [temaCamisa]);
 
   const [scrolled, setScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const [headerHeight, setHeaderHeight] = useState<number | null>(null);
   const [menuMobileAberto, setMenuMobileAberto] = useState(false);
   const menuMobileRef = useRef<HTMLDivElement>(null);
   const menuHistoryPushedRef = useRef(false);
@@ -484,6 +486,21 @@ export default function App() {
     const onScroll = () => setScrolled(window.scrollY > 40);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+
+    const updateHeight = () => {
+      const height = Math.ceil(el.getBoundingClientRect().height);
+      setHeaderHeight((prev) => (prev === height ? prev : height));
+    };
+
+    updateHeight();
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
 
   useEffect(() => {
@@ -935,7 +952,10 @@ export default function App() {
       <ScrollProgress />
 
       {/* Header tonal integrado ao background */}
-      <header className="border-b border-white/[0.06] bg-[#0e0e10]/85 backdrop-blur-md sticky top-0 z-30 relative">
+      <header
+        ref={headerRef}
+        className="border-b border-white/[0.06] bg-[#0e0e10]/85 backdrop-blur-md sticky top-0 z-30 relative"
+      >
         <div
           className={`max-w-6xl mx-auto px-3 sm:px-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 relative transition-all duration-200 ${
             scrolled ? 'py-2 sm:py-2.5 sm:min-h-[56px]' : 'py-2.5 sm:py-3 sm:min-h-[64px]'
@@ -1226,6 +1246,7 @@ export default function App() {
 
           return (
             <div
+              style={headerHeight !== null ? { top: `${headerHeight}px` } : undefined}
               className={`sticky top-[92px] sm:top-[110px] z-20 rounded-2xl px-3 py-2 border transition-[background-color,border-color,box-shadow] duration-200 ease-out ${
                 scrolled
                   ? temaCamisa === 'branca'
