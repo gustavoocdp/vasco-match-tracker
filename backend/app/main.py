@@ -3,7 +3,7 @@ import json
 import os
 import re
 from typing import List, Optional
-from fastapi import Body, FastAPI, Depends, Header, HTTPException, Response, status
+from fastapi import Body, FastAPI, Depends, Header, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
@@ -13,12 +13,21 @@ from app.models import Partida
 from app.schemas import (
     CheckinUpdate,
     EstatisticasResponse,
+    LoginRequest,
+    LoginResponse,
     PartidaCreate,
     PartidaResponse,
     PartidaUpdate,
     SyncResponse,
 )
-from app.security import verificar_admin
+from app.security import (
+    autenticar_admin,
+    criar_token_admin,
+    limpar_falhas_login,
+    registrar_falha_login,
+    verificar_admin,
+    verificar_rate_limit,
+)
 from app.sync import (
     BRT_TZ,
     _norm_nome_jogador,
@@ -95,6 +104,29 @@ def formatar_partida(p: Partida) -> dict:
 @app.get("/", tags=["Health"])
 def health_check():
     return {"status": "online", "clube": "Club de Regatas Vasco da Gama"}
+
+
+@app.post("/auth/login", response_model=LoginResponse, tags=["Auth"])
+def login_admin(payload: LoginRequest, request: Request):
+    client_ip = verificar_rate_limit(request)
+    if not autenticar_admin(payload.username, payload.password):
+        registrar_falha_login(client_ip)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Usuário ou senha inválidos.",
+        )
+    limpar_falhas_login(client_ip)
+    token = criar_token_admin(settings.admin_username)
+    return LoginResponse(
+        access_token=token,
+        expires_in=settings.token_ttl_seconds,
+        username=settings.admin_username,
+    )
+
+
+@app.get("/auth/verify", dependencies=[Depends(verificar_admin)], tags=["Auth"])
+def verify_admin_session():
+    return {"authenticated": True, "username": settings.admin_username}
 
 
 def _enriquecer_recentes(db: Session, limite: int = 10, apenas_sem_detalhes: bool = False) -> None:

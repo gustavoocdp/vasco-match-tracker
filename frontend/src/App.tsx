@@ -20,7 +20,9 @@ import {
   Users,
   Download,
   Search,
-  ArrowLeftRight
+  ArrowLeftRight,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 import { PartidasSkeleton, StatsSkeleton } from './components/LoadingSkeleton';
 import { BarsSpinner } from './components/spell/BarsSpinner';
@@ -390,10 +392,14 @@ export default function App() {
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
 
-  // Autenticação Admin
-  const [adminKey, setAdminKey] = useState<string>(() => localStorage.getItem('vasco_admin_key') || '');
+  // Autenticação Admin (Token Bearer via login/senha)
+  const [adminKey, setAdminKey] = useState<string>(() => localStorage.getItem('vasco_admin_token') || '');
   const [modalLoginAberto, setModalLoginAberto] = useState(false);
+  const [usuarioInput, setUsuarioInput] = useState('');
   const [senhaInput, setSenhaInput] = useState('');
+  const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [loginErro, setLoginErro] = useState('');
+  const [autenticando, setAutenticando] = useState(false);
 
   // Abas e Filtros
   const [abaAtiva, setAbaAtiva] = useState<AbaAtiva>('estatisticas');
@@ -511,16 +517,41 @@ export default function App() {
     carregarDados();
   }, [filtroAno, filtroCompeticao, filtroEstadio, abaAtiva, filtroCheckin, adminKey]);
 
-  function salvarChaveAdmin(e: React.FormEvent) {
+  async function entrarAdmin(e: React.FormEvent) {
     e.preventDefault();
-    const chave = senhaInput.trim();
-    localStorage.setItem('vasco_admin_key', chave);
-    setAdminKey(chave);
-    setSenhaInput('');
-    setModalLoginAberto(false);
+    setLoginErro('');
+    setAutenticando(true);
+    try {
+      const res = await fetch(`${API_URL}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: usuarioInput.trim(),
+          password: senhaInput
+        })
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => null);
+        setLoginErro(errData?.detail || 'Usuário ou senha inválidos.');
+        return;
+      }
+      const data = await res.json();
+      localStorage.setItem('vasco_admin_token', data.access_token);
+      localStorage.removeItem('vasco_admin_key');
+      setAdminKey(data.access_token);
+      setUsuarioInput('');
+      setSenhaInput('');
+      setMostrarSenha(false);
+      setModalLoginAberto(false);
+    } catch {
+      setLoginErro('Não foi possível conectar ao servidor.');
+    } finally {
+      setAutenticando(false);
+    }
   }
 
   function sairAdmin() {
+    localStorage.removeItem('vasco_admin_token');
     localStorage.removeItem('vasco_admin_key');
     setAdminKey('');
     if (abaAtiva === 'fazer-checkin') {
@@ -531,10 +562,10 @@ export default function App() {
   async function handleBaixarBackup() {
     try {
       const res = await fetchComRetry(`${API_URL}/backup/json`, {
-        headers: { 'X-Admin-Key': adminKey }
+        headers: { Authorization: `Bearer ${adminKey}` }
       });
       if (res.status === 401) {
-        alert('Chave de administrador inválida!');
+        alert('Sessão expirada! Faça login novamente.');
         sairAdmin();
         return;
       }
@@ -563,11 +594,11 @@ export default function App() {
     try {
       const res = await fetchComRetry(`${API_URL}/sync`, {
         method: 'POST',
-        headers: { 'X-Admin-Key': adminKey }
+        headers: { Authorization: `Bearer ${adminKey}` }
       });
 
       if (res.status === 401) {
-        alert('Chave de administrador inválida! Faça login novamente.');
+        alert('Sessão expirada! Faça login novamente.');
         sairAdmin();
         return;
       }
@@ -605,7 +636,7 @@ export default function App() {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'X-Admin-Key': adminKey
+          Authorization: `Bearer ${adminKey}`
         },
         body: JSON.stringify({
           fui,
@@ -616,7 +647,7 @@ export default function App() {
       });
 
       if (res.status === 401) {
-        alert('Chave de administrador inválida! Faça login novamente.');
+        alert('Sessão expirada! Faça login novamente.');
         sairAdmin();
         setPartidaCheckin(null);
         return;
@@ -642,7 +673,7 @@ export default function App() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'X-Admin-Key': adminKey
+          Authorization: `Bearer ${adminKey}`
         },
         body: JSON.stringify({
           ...form,
@@ -656,7 +687,7 @@ export default function App() {
       });
 
       if (res.status === 401) {
-        alert('Chave de administrador inválida! Faça login novamente.');
+        alert('Sessão expirada! Faça login novamente.');
         sairAdmin();
         return;
       }
@@ -686,10 +717,10 @@ export default function App() {
     if (!confirm(`Remover o jogo contra ${adversario}?`)) return;
     const res = await fetchComRetry(`${API_URL}/partidas/${id}`, {
       method: 'DELETE',
-      headers: { 'X-Admin-Key': adminKey }
+      headers: { Authorization: `Bearer ${adminKey}` }
     });
     if (res.status === 401) {
-      alert('Chave inválida!');
+      alert('Sessão expirada!');
       sairAdmin();
       return;
     }
@@ -3362,42 +3393,88 @@ export default function App() {
       {/* Modal Login Admin */}
       <AnimatedDialog
         open={modalLoginAberto}
-        onClose={() => setModalLoginAberto(false)}
+        onClose={() => {
+          setModalLoginAberto(false);
+          setLoginErro('');
+        }}
         contentClassName="max-w-sm w-full"
       >
           <form
-            onSubmit={salvarChaveAdmin}
+            onSubmit={entrarAdmin}
             className="bg-[#161616] border border-zinc-800 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-white flex items-center gap-2">
+              <h3 className="font-semibold text-white flex items-center gap-2">
                 <Lock className="w-4 h-4 text-[#D4AF37]" />
                 Acesso Administrador
               </h3>
               <button
                 type="button"
-                onClick={() => setModalLoginAberto(false)}
+                onClick={() => {
+                  setModalLoginAberto(false);
+                  setLoginErro('');
+                }}
                 className="text-zinc-400 hover:text-white cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <p className="text-xs text-zinc-400">
-              Digite sua chave secreta (<code>ADMIN_KEY</code>) para liberar o check-in e a sincronização de jogos.
+              Entre com seu usuário e senha para liberar o check-in e a sincronização de jogos.
             </p>
-            <input
-              type="password"
-              required
-              placeholder="Sua chave secreta..."
-              value={senhaInput}
-              onChange={(e) => setSenhaInput(e.target.value)}
-              className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]"
-            />
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-zinc-300 mb-1" htmlFor="admin-user">
+                  Usuário
+                </label>
+                <input
+                  id="admin-user"
+                  type="text"
+                  required
+                  autoComplete="username"
+                  placeholder="Seu usuário"
+                  value={usuarioInput}
+                  onChange={(e) => setUsuarioInput(e.target.value)}
+                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-zinc-300 mb-1" htmlFor="admin-pass">
+                  Senha
+                </label>
+                <div className="relative">
+                  <input
+                    id="admin-pass"
+                    type={mostrarSenha ? 'text' : 'password'}
+                    required
+                    autoComplete="current-password"
+                    placeholder="Sua senha"
+                    value={senhaInput}
+                    onChange={(e) => setSenhaInput(e.target.value)}
+                    className="w-full bg-zinc-900 border border-zinc-700 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setMostrarSenha((v) => !v)}
+                    aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 cursor-pointer p-1"
+                  >
+                    {mostrarSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+            {loginErro && (
+              <div className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/25 rounded-lg px-3 py-2">
+                {loginErro}
+              </div>
+            )}
             <button
               type="submit"
-              className="w-full bg-[#D4AF37] hover:bg-[#c5a028] text-black font-bold py-2.5 rounded-xl text-sm transition cursor-pointer"
+              disabled={autenticando}
+              className="w-full bg-[#D4AF37] hover:bg-[#c5a028] disabled:opacity-60 text-black font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
             >
-              Desbloquear Painel
+              {autenticando ? 'Entrando...' : 'Entrar'}
             </button>
           </form>
       </AnimatedDialog>
