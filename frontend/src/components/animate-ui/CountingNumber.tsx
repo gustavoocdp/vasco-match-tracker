@@ -22,7 +22,7 @@ export function CountingNumber({
   suffix = '',
   showPlus = false,
   format,
-  duration = 0.65
+  duration = 0.28
 }: CountingNumberProps) {
   const [display, setDisplay] = useState(value);
 

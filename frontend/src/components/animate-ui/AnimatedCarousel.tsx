@@ -261,32 +261,6 @@ export function AnimatedCarousel<T>({
           </button>
         )}
       </div>
-
-      {items.length > 1 && (
-        <div className="flex flex-col items-center gap-1.5 pt-0.5">
-          <div className="flex items-center justify-center gap-1.5 flex-wrap">
-            {items.map((_, idx) => {
-              const active = idx === safeIndex;
-              return (
-                <button
-                  key={idx}
-                  type="button"
-                  aria-label={`Slide ${idx + 1}`}
-                  onClick={() => scrollToIndex(idx)}
-                  className={`h-1.5 rounded-full transition-all cursor-pointer shrink-0 ${
-                    active
-                      ? 'w-4 bg-[#D4AF37]'
-                      : 'w-1.5 bg-zinc-700 hover:bg-zinc-500'
-                  }`}
-                />
-              );
-            })}
-          </div>
-          <span className="text-[11px] text-zinc-400 tabular-nums">
-            Slide {safeIndex + 1} de {items.length}
-          </span>
-        </div>
-      )}
     </div>
   );
 }

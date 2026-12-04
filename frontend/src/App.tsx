@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useId, useState } from 'react';
+import { Fragment, useEffect, useId, useRef, useState } from 'react';
 import {
   Trophy,
   Plus,
@@ -471,7 +471,26 @@ export default function App() {
     observacoes: ''
   });
 
-  async function carregarDados() {
+  const cacheDadosRef = useRef<Map<string, { partidas: Partida[]; stats: Estatisticas }>>(new Map());
+  const prefetchedAnosRef = useRef(false);
+
+  async function carregarDados(opcoes?: { forcar?: boolean }) {
+    const cacheKey = `${filtroAno}|${filtroCompeticao}|${filtroEstadio}|${abaAtiva}|${
+      abaAtiva === 'fazer-checkin' && adminKey ? filtroCheckin : 'fui'
+    }`;
+    if (opcoes?.forcar) {
+      cacheDadosRef.current.clear();
+      prefetchedAnosRef.current = false;
+    }
+    const cached = cacheDadosRef.current.get(cacheKey);
+    if (cached) {
+      setPartidas(cached.partidas);
+      setStats(cached.stats);
+      setLoading(false);
+      setErro('');
+      return;
+    }
+
     setLoading(true);
     setErro('');
     try {
@@ -504,8 +523,35 @@ export default function App() {
       const dataPartidas = await resPartidas.json();
       const dataStats = await resStats.json();
 
+      cacheDadosRef.current.set(cacheKey, { partidas: dataPartidas, stats: dataStats });
       setPartidas(dataPartidas);
       setStats(dataStats);
+
+      // Pré-carrega em background os filtros por ano para troca instantânea
+      if (
+        !prefetchedAnosRef.current &&
+        abaAtiva === 'estatisticas' &&
+        !filtroAno &&
+        !filtroCompeticao &&
+        !filtroEstadio
+      ) {
+        prefetchedAnosRef.current = true;
+        const anos = ['2026', '2025', '2024', '2023', '2022', '2020', '2019'];
+        void Promise.allSettled(
+          anos.map(async (ano) => {
+            const key = `${ano}|||estatisticas|fui`;
+            if (cacheDadosRef.current.has(key)) return;
+            const [rp, rs] = await Promise.all([
+              fetch(`${API_URL}/partidas?ano=${ano}&fui=true`),
+              fetch(`${API_URL}/estatisticas?ano=${ano}`)
+            ]);
+            if (rp.ok && rs.ok) {
+              const [dp, ds] = await Promise.all([rp.json(), rs.json()]);
+              cacheDadosRef.current.set(key, { partidas: dp, stats: ds });
+            }
+          })
+        );
+      }
     } catch {
       setErro('Não foi possível carregar os dados. Verifique se o backend está rodando.');
     } finally {
@@ -611,7 +657,7 @@ export default function App() {
       setAviso(
         `Jogos sincronizados: ${data.criados} novo(s), ${data.atualizados} atualizado(s).`
       );
-      await carregarDados();
+      await carregarDados({ forcar: true });
     } catch {
       setErro('Não foi possível sincronizar os jogos agora. Tente novamente em instantes.');
     } finally {
@@ -659,7 +705,7 @@ export default function App() {
       }
 
       setPartidaCheckin(null);
-      await carregarDados();
+      await carregarDados({ forcar: true });
     } finally {
       setSalvandoCheckin(false);
     }
@@ -707,7 +753,7 @@ export default function App() {
         valor_extras: 0,
         observacoes: ''
       });
-      await carregarDados();
+      await carregarDados({ forcar: true });
     } finally {
       setSalvando(false);
     }
@@ -725,7 +771,7 @@ export default function App() {
       return;
     }
     if (res.ok) {
-      await carregarDados();
+      await carregarDados({ forcar: true });
     }
   }
 
@@ -1025,26 +1071,34 @@ export default function App() {
         {/* Filtro compacto na aba Estatísticas */}
         {abaAtiva === 'estatisticas' && (() => {
           const temFiltro = Boolean(filtroAno || filtroCompeticao || filtroEstadio);
-          const partesRecorte = [
-            filtroAno,
-            filtroCompeticao,
-            filtroEstadio
-          ].filter(Boolean);
 
           return (
             <div className="space-y-2.5">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="canvas-heading text-base sm:text-lg font-bold tracking-tight text-white">Minhas Estatísticas</h2>
+                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap min-h-[34px]">
+                  <h2 className="canvas-heading text-base sm:text-lg font-bold tracking-tight text-white whitespace-nowrap">Minhas Estatísticas</h2>
                   {stats && (
-                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 tabular-nums">
+                    <span className="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 tabular-nums whitespace-nowrap">
                       Exibindo {pluralJogos(stats.total_jogos)}
-                      {partesRecorte.length > 0 ? ` • ${partesRecorte.join(' • ')}` : ''}
                     </span>
+                  )}
+                  {temFiltro && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFiltroAno('');
+                        setFiltroCompeticao('');
+                        setFiltroEstadio('');
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-[#D4AF37] transition cursor-pointer whitespace-nowrap"
+                    >
+                      <X className="w-3 h-3" />
+                      <span>Limpar</span>
+                    </button>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {/* Tabs animadas por Ano (Animate UI Tabs) */}
                   <AnimatedTabs
                     layoutId="tabs-ano"
@@ -1088,20 +1142,6 @@ export default function App() {
                       </option>
                     ))}
                   </select>
-
-                  {temFiltro && (
-                    <button
-                      onClick={() => {
-                        setFiltroAno('');
-                        setFiltroCompeticao('');
-                        setFiltroEstadio('');
-                      }}
-                      className="flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-medium bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-[#D4AF37] transition cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                      <span>Limpar filtros</span>
-                    </button>
-                  )}
                 </div>
               </div>
             </div>
@@ -1111,7 +1151,7 @@ export default function App() {
         {/* Últimos Check-ins (Carrossel horizontal com cards completos no topo da aba Estatísticas) */}
         {abaAtiva === 'estatisticas' && loading && !stats && <StatsSkeleton />}
 
-        {abaAtiva === 'estatisticas' && partidas.length > 0 && (
+        {abaAtiva === 'estatisticas' && stats && (
           <section className="relative overflow-hidden card-elevated border rounded-[20px] p-4 sm:p-5">
             <div className="relative z-10 flex items-center justify-between gap-2 mb-3">
               <h2 className="text-sm font-medium text-zinc-300 flex items-center gap-2">
@@ -1126,6 +1166,9 @@ export default function App() {
               </button>
             </div>
 
+            <div className="h-[310px] sm:h-[290px] flex items-center">
+            {partidas.length > 0 ? (
+            <div className="w-full">
             <AnimatedCarousel
               items={partidas}
               renderItem={(p, pIdx) => {
@@ -1160,11 +1203,11 @@ export default function App() {
                     key={`ultimo-${p.id}`}
                     type="button"
                     onClick={() => setAbaAtiva('checkins')}
-                    className={`w-full text-left bg-zinc-900/80 ${glowCls} ${
+                    className={`w-full h-[288px] sm:h-[268px] text-left bg-zinc-900/80 ${glowCls} ${
                       ehHistorico ? 'ticket-vintage' : ''
                     } ${
                       pIdx === 0 ? 'ring-1 ring-[#D4AF37]/30' : ''
-                    } border border-zinc-800 border-l-4 ${borderLeftCls} rounded-2xl p-4 overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 flex flex-col justify-between gap-3 cursor-pointer`}
+                    } border border-zinc-800 border-l-4 ${borderLeftCls} rounded-2xl p-4 overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 flex flex-col justify-between gap-2.5 cursor-pointer`}
                   >
                     <div className="w-full">
                       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-xs text-zinc-400 mb-2">
@@ -1313,6 +1356,13 @@ export default function App() {
                 );
               }}
             />
+            </div>
+            ) : (
+              <div className="w-full h-full flex items-center justify-center text-xs text-zinc-400">
+                Nenhum check-in registrado neste recorte.
+              </div>
+            )}
+            </div>
           </section>
         )}
 
@@ -1328,8 +1378,7 @@ export default function App() {
             .reverse();
           return (
             <section
-              key={`kpi-${filtroAno}-${filtroCompeticao}-${filtroEstadio}`}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 sm:gap-4 animate-fade-slide"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 sm:gap-4"
             >
               <MagicCard className="lg:col-span-3 card-elevated border rounded-[20px] p-5">
                 <div className="flex items-center justify-between text-zinc-400 text-xs font-medium mb-2.5 relative">
