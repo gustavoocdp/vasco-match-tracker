@@ -184,6 +184,13 @@ type FiltroCheckin = 'pendentes' | 'todos' | 'fui';
 const API_URL =
   import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : 'http://127.0.0.1:8000');
 
+const ANO_ATUAL = new Date().getFullYear();
+const ANOS_FILTRO: string[] = [
+  ...Array.from({ length: Math.max(0, ANO_ATUAL - 2021) }, (_, idx) => String(ANO_ATUAL - idx)),
+  '2020',
+  '2019'
+];
+
 const VASCO_LOGO_URL = 'https://a.espncdn.com/i/teamlogos/soccer/500/3454.png';
 
 const COMPETICAO_LOGOS: Record<string, string> = {
@@ -577,9 +584,8 @@ export default function App() {
         !filtroEstadio
       ) {
         prefetchedAnosRef.current = true;
-        const anos = ['2026', '2025', '2024', '2023', '2022', '2020', '2019'];
         void Promise.allSettled(
-          anos.map(async (ano) => {
+          ANOS_FILTRO.map(async (ano) => {
             const key = `${ano}|||estatisticas|fui`;
             if (cacheDadosRef.current.has(key)) return;
             const [rp, rs] = await Promise.all([
@@ -1264,13 +1270,7 @@ export default function App() {
                     buttonClassName="!px-2.5 !py-1 text-[11px] tabular-nums whitespace-nowrap shrink-0"
                     items={[
                       { value: '', label: 'Todos' },
-                      { value: '2026', label: '2026' },
-                      { value: '2025', label: '2025' },
-                      { value: '2024', label: '2024' },
-                      { value: '2023', label: '2023' },
-                      { value: '2022', label: '2022' },
-                      { value: '2020', label: '2020' },
-                      { value: '2019', label: '2019' }
+                      ...ANOS_FILTRO.map((ano) => ({ value: ano, label: ano }))
                     ]}
                   />
 
