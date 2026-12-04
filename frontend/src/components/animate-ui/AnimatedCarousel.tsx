@@ -35,7 +35,7 @@ export function AnimatedCarousel<T>({
     viewportWidth > 0
       ? isDesktop
         ? Math.min(430, Math.round(viewportWidth * 0.42))
-        : Math.round(viewportWidth * 0.80)
+        : Math.round(viewportWidth * 0.92)
       : 400;
 
   const sidePad = viewportWidth > 0 ? Math.max(0, (viewportWidth - slideWidth) / 2) : 0;

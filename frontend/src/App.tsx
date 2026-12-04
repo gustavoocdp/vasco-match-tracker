@@ -812,7 +812,7 @@ export default function App() {
       {/* Header tonal integrado ao background */}
       <header className="border-b border-white/[0.06] bg-[#0e0e10]/85 backdrop-blur-md sticky top-0 z-30 relative">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-3 relative sm:min-h-[64px]">
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+          <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
             <CruzDeMalta className="w-9 h-9 sm:w-10 sm:h-10 text-zinc-900 dark:text-white" />
             <div className="min-w-0">
               <h1 className="font-sans tracking-tight flex items-baseline leading-none text-lg sm:text-[22px] whitespace-nowrap -ml-[1px]">
@@ -1136,7 +1136,7 @@ export default function App() {
                     } border border-zinc-800 border-l-4 ${borderLeftCls} rounded-2xl p-4 overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 flex flex-col justify-between gap-3 cursor-pointer`}
                   >
                     <div className="w-full">
-                      <div className="flex items-center justify-between gap-2 text-xs text-zinc-400 mb-2">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-xs text-zinc-400 mb-2">
                         <span className="flex items-center gap-2 min-w-0 font-medium text-zinc-300">
                           <CompeticaoLogo nome={p.competicao} className="w-5 h-5" />
                           <span className="truncate">{p.competicao}</span>
@@ -1146,7 +1146,7 @@ export default function App() {
                             </span>
                           )}
                         </span>
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-2 shrink-0 ml-auto">
                           <span className="tabular-nums">{formatarData(p.data_jogo)}</span>
                           <span className={`font-bold px-2 py-0.5 rounded border text-[11px] shrink-0 ${badge.cls}`}>
                             {badge.label}
@@ -1154,8 +1154,46 @@ export default function App() {
                         </div>
                       </div>
 
-                      <div className="bg-zinc-950/70 border border-zinc-800/80 rounded-xl px-4 py-3 w-full">
-                        <div className="flex items-center justify-between gap-2">
+                      <div className="bg-zinc-950/70 border border-zinc-800/80 rounded-xl px-3.5 sm:px-4 py-3 w-full">
+                        {/* Mobile: Escudos + Placar no topo e nomes completos abaixo */}
+                        <div className="sm:hidden space-y-1.5">
+                          <div className="flex items-center justify-center gap-4">
+                            {p.mando === 'Fora' ? (
+                              p.adversario_logo && (
+                                <img src={p.adversario_logo} alt={p.adversario} className="w-8 h-8 object-contain shrink-0" />
+                              )
+                            ) : (
+                              <img src={VASCO_LOGO_URL} alt="Vasco da Gama" className="w-8 h-8 object-contain shrink-0" />
+                            )}
+                            <div className="font-display led-scoreboard flex items-center gap-2 text-2xl font-extrabold tracking-wider shrink-0 tabular-nums">
+                              <span className={p.mando === 'Fora' ? 'text-zinc-400' : 'text-white'}>
+                                {p.mando === 'Fora' ? p.gols_adversario : p.gols_vasco}
+                              </span>
+                              <span className="text-zinc-600 text-sm font-normal">×</span>
+                              <span className={p.mando === 'Fora' ? 'text-white' : 'text-zinc-400'}>
+                                {p.mando === 'Fora' ? p.gols_vasco : p.gols_adversario}
+                              </span>
+                            </div>
+                            {p.mando === 'Fora' ? (
+                              <img src={VASCO_LOGO_URL} alt="Vasco da Gama" className="w-8 h-8 object-contain shrink-0" />
+                            ) : (
+                              p.adversario_logo && (
+                                <img src={p.adversario_logo} alt={p.adversario} className="w-8 h-8 object-contain shrink-0" />
+                              )
+                            )}
+                          </div>
+                          <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-zinc-200">
+                            <span className="truncate text-left">
+                              {p.mando === 'Fora' ? p.adversario : 'Vasco da Gama'}
+                            </span>
+                            <span className="truncate text-right">
+                              {p.mando === 'Fora' ? 'Vasco da Gama' : p.adversario}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Desktop: Horizontal clássico */}
+                        <div className="hidden sm:flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5 min-w-0 flex-1 font-bold text-sm text-white">
                             {p.mando === 'Fora' ? (
                               p.adversario_logo && (
@@ -3155,7 +3193,7 @@ export default function App() {
                       } overflow-hidden border border-zinc-800/90 border-l-4 ${borderLeftCls} rounded-2xl p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-500/40 flex flex-col justify-between gap-3`}
                     >
                     <div>
-                      <div className="flex items-center justify-between gap-2 text-xs text-zinc-400 mb-2">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 text-xs text-zinc-400 mb-2">
                         <div className="flex items-center gap-2 min-w-0">
                           <CompeticaoLogo nome={p.competicao} className="w-5 h-5" />
                           <span className="font-medium text-zinc-300 truncate">{p.competicao}</span>
@@ -3166,7 +3204,7 @@ export default function App() {
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-2 shrink-0 ml-auto">
                           <span className="tabular-nums">{formatarData(p.data_jogo)}</span>
                           <span className={`font-bold px-2 py-0.5 rounded border text-[11px] ${badge.cls}`}>
                             {badge.label}
