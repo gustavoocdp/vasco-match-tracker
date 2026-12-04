@@ -7,6 +7,7 @@ interface AnimatedDialogProps {
   children: ReactNode;
   overlayClassName?: string;
   contentClassName?: string;
+  alignTop?: boolean;
 }
 
 /**
@@ -17,8 +18,9 @@ export function AnimatedDialog({
   open,
   onClose,
   children,
-  overlayClassName = 'bg-black/80 backdrop-blur-sm p-4',
-  contentClassName = 'w-full flex justify-center'
+  overlayClassName = 'bg-black/60 backdrop-blur-sm p-3 sm:p-4',
+  contentClassName = 'w-full flex justify-center',
+  alignTop = false
 }: AnimatedDialogProps) {
   useEffect(() => {
     if (!open || !onClose) return;
@@ -42,7 +44,9 @@ export function AnimatedDialog({
               onClose();
             }
           }}
-          className={`fixed inset-0 z-50 flex items-center justify-center overflow-y-auto ${overlayClassName}`}
+          className={`fixed inset-0 z-50 flex justify-center overflow-y-auto ${
+            alignTop ? 'items-start pt-8 sm:pt-14' : 'items-center'
+          } ${overlayClassName}`}
         >
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 14 }}

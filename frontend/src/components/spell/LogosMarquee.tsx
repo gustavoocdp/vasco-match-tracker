@@ -67,7 +67,12 @@ export function LogosMarquee({ items }: LogosMarqueeProps) {
   }
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative space-y-2">
+      <div className="flex items-center justify-between px-1">
+        <span className="text-xs font-medium text-zinc-400">
+          Adversários enfrentados ({validItems.length})
+        </span>
+      </div>
       <div
         className="relative overflow-hidden py-2.5 border-y border-zinc-800/70 bg-zinc-950/40 rounded-xl"
         style={{
@@ -75,7 +80,7 @@ export function LogosMarquee({ items }: LogosMarqueeProps) {
             'linear-gradient(to right, transparent, black 10%, black 90%, transparent)'
         }}
       >
-        <div className="flex w-max items-center gap-4 animate-[spell-marquee_32s_linear_infinite] hover:[animation-play-state:paused]">
+        <div className="flex w-max items-center gap-4 animate-[spell-marquee_68s_linear_infinite] hover:[animation-play-state:paused]">
           {repeated.map((item, idx) => (
             <div
               key={`${item.name}-${idx}`}

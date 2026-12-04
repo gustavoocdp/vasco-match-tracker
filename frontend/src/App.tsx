@@ -417,6 +417,7 @@ export default function App() {
     logo?: string | null;
     destacarMinuto80?: boolean;
     destacarJogador?: string;
+    ocultarFiltros?: boolean;
     jogos: Partida[];
   } | null>(null);
   const [modalFiltroResultado, setModalFiltroResultado] = useState<'todos' | 'V' | 'E' | 'D'>('todos');
@@ -876,6 +877,7 @@ export default function App() {
     setJogosModal({
       titulo: tipo === 'invicta' ? 'Maior Sequência Invicta' : 'Maior Sequência de Vitórias',
       subtitulo: `${pluralJogos(melhor.length)} consecutivos`,
+      ocultarFiltros: true,
       jogos: [...melhor].reverse()
     });
   };
@@ -1717,6 +1719,7 @@ export default function App() {
                     titulo: "Gols no Finalzinho (80'+)",
                     subtitulo: `${pluralJogos(jogosApos80.length)} com gol do Vasco após os 35' do 2ºT`,
                     destacarMinuto80: true,
+                    ocultarFiltros: true,
                     jogos: jogosApos80
                   })
                 }
@@ -1747,6 +1750,7 @@ export default function App() {
                   setJogosModal({
                     titulo: 'Vitórias de Virada',
                     subtitulo: `${pluralJogos(vitoriasDeVirada.length)} em que o Vasco saiu atrás e virou`,
+                    ocultarFiltros: true,
                     jogos: vitoriasDeVirada
                   })
                 }
@@ -1933,10 +1937,43 @@ export default function App() {
                 </div>
               </button>
 
-              {/* Bento Grid assimétrico em Recordes (Inspora #1) */}
-              <div className="col-span-2 relative overflow-hidden card-foil card-maior-vitoria p-4 rounded-xl border border-[#D4AF37]/30 flex flex-col justify-between">
-                <div>
-                  <div className="text-[11px] text-[#D4AF37] uppercase font-semibold tracking-wider">Maior Vitória</div>
+              {/* Bento Grid assimétrico em Recordes */}
+              {(() => {
+                const top10Vitorias = [...jogosFinalizados]
+                  .filter((p) => p.gols_vasco > p.gols_adversario)
+                  .sort(
+                    (a, b) =>
+                      b.gols_vasco -
+                      b.gols_adversario -
+                      (a.gols_vasco - a.gols_adversario) ||
+                      b.gols_vasco - a.gols_vasco ||
+                      new Date(b.data_jogo).getTime() - new Date(a.data_jogo).getTime()
+                  )
+                  .slice(0, 10);
+                return (
+              <button
+                type="button"
+                disabled={top10Vitorias.length === 0}
+                onClick={() =>
+                  top10Vitorias.length > 0 &&
+                  setJogosModal({
+                    titulo: 'Melhores Placares',
+                    subtitulo: `Top ${top10Vitorias.length} vitórias mais expressivas`,
+                    ocultarFiltros: true,
+                    jogos: top10Vitorias
+                  })
+                }
+                className="col-span-2 relative overflow-hidden card-foil card-maior-vitoria p-4 rounded-xl border border-[#D4AF37]/30 flex flex-col justify-between text-left hover:border-[#D4AF37]/60 transition cursor-pointer disabled:cursor-default"
+              >
+                <div className="w-full">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-[11px] text-[#D4AF37] uppercase font-semibold tracking-wider">
+                      Melhor placar
+                    </div>
+                    {top10Vitorias.length > 0 && (
+                      <span className="text-[10px] text-zinc-400 font-medium">Top 10 →</span>
+                    )}
+                  </div>
                   {stats.maior_vitoria ? (() => {
                     const top3 = stats.maiores_vitorias && stats.maiores_vitorias.length > 0
                       ? stats.maiores_vitorias
@@ -2024,7 +2061,9 @@ export default function App() {
                     <div className="text-sm text-zinc-500 mt-1.5">Sem vitórias ainda</div>
                   )}
                 </div>
-              </div>
+              </button>
+                );
+              })()}
 
               <div className="col-span-2 lg:col-span-1 p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800">
                 <div className="text-[11px] text-zinc-400 uppercase font-medium">Casa Mais Frequentada</div>
@@ -2900,6 +2939,7 @@ export default function App() {
                           setJogosModal({
                             titulo: `Placar ${placar} (Vasco)`,
                             subtitulo: `${pluralJogos(lista.length)} com este placar`,
+                            ocultarFiltros: true,
                             jogos: lista
                           })
                         }
@@ -2927,13 +2967,17 @@ export default function App() {
                     {maisCaro && (
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          const top10Caros = [...jogosPagos]
+                            .sort((a, b) => b.valor_ingresso - a.valor_ingresso)
+                            .slice(0, 10);
                           setJogosModal({
-                            titulo: 'Ingresso Mais Caro',
-                            subtitulo: `${formatarMoeda(maisCaro.valor_ingresso)} • ${maisCaro.estadio}`,
-                            jogos: [maisCaro]
-                          })
-                        }
+                            titulo: 'Ingressos Mais Caros',
+                            subtitulo: `Top ${top10Caros.length} jogos por valor de ingresso`,
+                            ocultarFiltros: true,
+                            jogos: top10Caros
+                          });
+                        }}
                         className="text-left p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 border-l-4 border-l-rose-500 hover:border-amber-500/40 transition cursor-pointer"
                       >
                         <div className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
@@ -2953,13 +2997,17 @@ export default function App() {
                     {maisBarato && (
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          const top10Baratos = [...jogosPagos]
+                            .sort((a, b) => a.valor_ingresso - b.valor_ingresso)
+                            .slice(0, 10);
                           setJogosModal({
-                            titulo: 'Ingresso Mais Barato',
-                            subtitulo: `${formatarMoeda(maisBarato.valor_ingresso)} • ${maisBarato.estadio}`,
-                            jogos: [maisBarato]
-                          })
-                        }
+                            titulo: 'Ingressos Mais Baratos',
+                            subtitulo: `Top ${top10Baratos.length} jogos mais acessíveis`,
+                            ocultarFiltros: true,
+                            jogos: top10Baratos
+                          });
+                        }}
                         className="text-left p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-800 border-l-4 border-l-emerald-500 hover:border-amber-500/40 transition cursor-pointer"
                       >
                         <div className="text-[10px] uppercase tracking-wider text-zinc-400 font-semibold">
@@ -4114,13 +4162,22 @@ export default function App() {
       <AnimatedDialog
         open={Boolean(jogosModal)}
         onClose={() => setJogosModal(null)}
+        alignTop
         contentClassName="max-w-6xl w-full"
       >
         {jogosModal && (
           <div
-            className="bg-[#141414] border border-zinc-800 rounded-2xl max-w-6xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl"
+            className={`rounded-2xl max-w-6xl w-full max-h-[82vh] flex flex-col overflow-hidden shadow-2xl border ${
+              temaCamisa === 'branca'
+                ? 'bg-[#f4f2ee] border-black/10 text-[#141417]'
+                : 'bg-[#141418] border-white/10 text-zinc-100'
+            }`}
           >
-            <div className="p-4 sm:p-5 border-b border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+            <div
+              className={`p-4 sm:p-5 border-b flex flex-wrap items-center justify-between gap-3 shrink-0 ${
+                temaCamisa === 'branca' ? 'border-black/[0.08]' : 'border-zinc-800'
+              }`}
+            >
               <div className="flex items-center gap-3 min-w-0">
                 {jogosModal.logo && (
                   <img
@@ -4137,33 +4194,35 @@ export default function App() {
                 </div>
               </div>
               <div className="flex items-center gap-2 ml-auto">
-                <AnimatedTabs
-                  layoutId="tabs-modal-resultado"
-                  value={modalFiltroResultado}
-                  onChange={setModalFiltroResultado}
-                  buttonClassName="!px-2 !py-1 text-[11px]"
-                  items={[
-                    { value: 'todos', label: 'Todos', activeClassName: 'text-black', pillClassName: 'bg-[#D4AF37]' },
-                    {
-                      value: 'V',
-                      label: 'Vitórias',
-                      activeClassName: 'text-emerald-200',
-                      pillClassName: 'bg-emerald-500/25 border border-emerald-500/30'
-                    },
-                    {
-                      value: 'E',
-                      label: 'Empates',
-                      activeClassName: 'text-amber-200',
-                      pillClassName: 'bg-amber-500/25 border border-amber-500/30'
-                    },
-                    {
-                      value: 'D',
-                      label: 'Derrotas',
-                      activeClassName: 'text-rose-200',
-                      pillClassName: 'bg-rose-500/25 border border-rose-500/30'
-                    }
-                  ]}
-                />
+                {!jogosModal.ocultarFiltros && (
+                  <AnimatedTabs
+                    layoutId="tabs-modal-resultado"
+                    value={modalFiltroResultado}
+                    onChange={setModalFiltroResultado}
+                    buttonClassName="!px-2 !py-1 text-[11px]"
+                    items={[
+                      { value: 'todos', label: 'Todos', activeClassName: 'text-black', pillClassName: 'bg-[#D4AF37]' },
+                      {
+                        value: 'V',
+                        label: 'Vitórias',
+                        activeClassName: 'text-emerald-200',
+                        pillClassName: 'bg-emerald-500/25 border border-emerald-500/30'
+                      },
+                      {
+                        value: 'E',
+                        label: 'Empates',
+                        activeClassName: 'text-amber-200',
+                        pillClassName: 'bg-amber-500/25 border border-amber-500/30'
+                      },
+                      {
+                        value: 'D',
+                        label: 'Derrotas',
+                        activeClassName: 'text-rose-200',
+                        pillClassName: 'bg-rose-500/25 border border-rose-500/30'
+                      }
+                    ]}
+                  />
+                )}
                 <button
                   type="button"
                   onClick={() => setJogosModal(null)}
