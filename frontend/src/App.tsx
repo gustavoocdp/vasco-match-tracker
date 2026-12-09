@@ -21,10 +21,9 @@ import {
   Download,
   Search,
   ArrowLeftRight,
-  Eye,
-  EyeOff,
   MoreHorizontal
 } from 'lucide-react';
+import { GoogleLogin, googleLogout, type CredentialResponse } from '@react-oauth/google';
 import { PartidasSkeleton, StatsSkeleton } from './components/LoadingSkeleton';
 import { BarsSpinner } from './components/spell/BarsSpinner';
 import { FallbackAvatar } from './components/spell/FallbackAvatar';
@@ -402,14 +401,13 @@ export default function App() {
   const [erro, setErro] = useState('');
   const [aviso, setAviso] = useState('');
 
-  // Autenticação Admin (Token Bearer via login/senha)
-  const [adminKey, setAdminKey] = useState<string>(() => localStorage.getItem('vasco_admin_token') || '');
+  // Autenticação Admin (Google OAuth 2.0 ID Token)
+  const [adminKey, setAdminKey] = useState<string>(() => localStorage.getItem('vasco_google_token') || '');
+  const [adminEmail, setAdminEmail] = useState<string>(() => localStorage.getItem('vasco_admin_email') || '');
   const [modalLoginAberto, setModalLoginAberto] = useState(false);
-  const [usuarioInput, setUsuarioInput] = useState('');
-  const [senhaInput, setSenhaInput] = useState('');
-  const [mostrarSenha, setMostrarSenha] = useState(false);
   const [loginErro, setLoginErro] = useState('');
   const [autenticando, setAutenticando] = useState(false);
+  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
   // Abas e Filtros
   const [abaAtiva, setAbaAtiva] = useState<AbaAtiva>('estatisticas');
@@ -628,31 +626,64 @@ export default function App() {
     carregarDados();
   }, [filtroAno, filtroCompeticao, filtroEstadio, abaAtiva, filtroCheckin, adminKey]);
 
-  async function entrarAdmin(e: React.FormEvent) {
-    e.preventDefault();
+  useEffect(() => {
+    if (!adminKey) return;
+    let cancelado = false;
+    fetch(`${API_URL}/auth/verify`, {
+      headers: { Authorization: `Bearer ${adminKey}` }
+    })
+      .then(async (res) => {
+        if (cancelado) return;
+        if (res.status === 401 || res.status === 403) {
+          sairAdmin();
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data?.email) {
+            localStorage.setItem('vasco_admin_email', data.email);
+            setAdminEmail(data.email);
+          }
+        }
+      })
+      .catch(() => {
+        // Mantém estado local se servidor estiver indisponível momentaneamente
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [adminKey]);
+
+  async function handleGoogleSuccess(credentialResponse: CredentialResponse) {
+    const token = credentialResponse.credential;
+    if (!token) {
+      setLoginErro('Não foi possível obter o token da conta Google.');
+      return;
+    }
     setLoginErro('');
     setAutenticando(true);
     try {
-      const res = await fetch(`${API_URL}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: usuarioInput.trim(),
-          password: senhaInput
-        })
+      const res = await fetch(`${API_URL}/auth/verify`, {
+        headers: { Authorization: `Bearer ${token}` }
       });
+      if (res.status === 403) {
+        setLoginErro('Esta conta Google não tem permissão de administrador.');
+        return;
+      }
       if (!res.ok) {
         const errData = await res.json().catch(() => null);
-        setLoginErro(errData?.detail || 'Usuário ou senha inválidos.');
+        setLoginErro(errData?.detail || 'Falha ao validar sessão com o servidor.');
         return;
       }
       const data = await res.json();
-      localStorage.setItem('vasco_admin_token', data.access_token);
+      localStorage.setItem('vasco_google_token', token);
+      localStorage.removeItem('vasco_admin_token');
       localStorage.removeItem('vasco_admin_key');
-      setAdminKey(data.access_token);
-      setUsuarioInput('');
-      setSenhaInput('');
-      setMostrarSenha(false);
+      if (data?.email) {
+        localStorage.setItem('vasco_admin_email', data.email);
+        setAdminEmail(data.email);
+      }
+      setAdminKey(token);
       setModalLoginAberto(false);
     } catch {
       setLoginErro('Não foi possível conectar ao servidor.');
@@ -662,9 +693,15 @@ export default function App() {
   }
 
   function sairAdmin() {
+    googleLogout();
+    localStorage.removeItem('vasco_google_token');
+    localStorage.removeItem('vasco_admin_email');
     localStorage.removeItem('vasco_admin_token');
     localStorage.removeItem('vasco_admin_key');
     setAdminKey('');
+    setAdminEmail('');
+    setPartidaCheckin(null);
+    setModalNovoAberto(false);
     if (abaAtiva === 'fazer-checkin') {
       setAbaAtiva('estatisticas');
     }
@@ -675,8 +712,8 @@ export default function App() {
       const res = await fetchComRetry(`${API_URL}/backup/json`, {
         headers: { Authorization: `Bearer ${adminKey}` }
       });
-      if (res.status === 401) {
-        alert('Sessão expirada! Faça login novamente.');
+      if (res.status === 401 || res.status === 403) {
+        alert('Sessão expirada ou sem permissão! Faça login novamente.');
         sairAdmin();
         return;
       }
@@ -708,8 +745,8 @@ export default function App() {
         headers: { Authorization: `Bearer ${adminKey}` }
       });
 
-      if (res.status === 401) {
-        alert('Sessão expirada! Faça login novamente.');
+      if (res.status === 401 || res.status === 403) {
+        alert('Sessão expirada ou sem permissão! Faça login novamente.');
         sairAdmin();
         return;
       }
@@ -757,8 +794,8 @@ export default function App() {
         })
       });
 
-      if (res.status === 401) {
-        alert('Sessão expirada! Faça login novamente.');
+      if (res.status === 401 || res.status === 403) {
+        alert('Sessão expirada ou sem permissão! Faça login novamente.');
         sairAdmin();
         setPartidaCheckin(null);
         return;
@@ -797,8 +834,8 @@ export default function App() {
         })
       });
 
-      if (res.status === 401) {
-        alert('Sessão expirada! Faça login novamente.');
+      if (res.status === 401 || res.status === 403) {
+        alert('Sessão expirada ou sem permissão! Faça login novamente.');
         sairAdmin();
         return;
       }
@@ -830,8 +867,8 @@ export default function App() {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${adminKey}` }
     });
-    if (res.status === 401) {
-      alert('Sessão expirada!');
+    if (res.status === 401 || res.status === 403) {
+      alert('Sessão expirada ou sem permissão!');
       sairAdmin();
       return;
     }
@@ -1036,7 +1073,7 @@ export default function App() {
                 </button>
                 <button
                   onClick={sairAdmin}
-                  title="Sair do modo Admin"
+                  title={adminEmail ? `Sair do modo Admin (${adminEmail})` : 'Sair do modo Admin'}
                   aria-label="Sair do modo Admin"
                   className="p-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-emerald-400 transition duration-150 cursor-pointer"
                 >
@@ -1046,10 +1083,12 @@ export default function App() {
             ) : (
               <button
                 onClick={() => setModalLoginAberto(true)}
-                className="flex items-center gap-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs sm:text-sm px-3 py-2 rounded-xl transition cursor-pointer"
+                className="flex items-center gap-1.5 bg-zinc-900/70 hover:bg-zinc-800 border border-zinc-800/90 text-zinc-400 hover:text-zinc-200 text-xs px-2.5 py-2 rounded-xl transition cursor-pointer"
+                title="Acesso restrito ao administrador"
               >
                 <Lock className="w-3.5 h-3.5 text-[#D4AF37]" />
-                <span>Modo Admin</span>
+                <span className="hidden md:inline">Admin / Entrar com Google</span>
+                <span className="md:hidden">Admin</span>
               </button>
             )}
           </div>
@@ -1206,7 +1245,7 @@ export default function App() {
                     className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 hover:bg-white/[0.06] cursor-pointer"
                   >
                     <Lock className="w-3.5 h-3.5 text-[#D4AF37]" />
-                    <span>Modo Admin</span>
+                    <span>Admin / Entrar com Google</span>
                   </button>
                 )}
               </div>
@@ -3724,7 +3763,7 @@ export default function App() {
         )}
       </main>
 
-      {/* Modal Login Admin */}
+      {/* Modal Login Admin (Google OAuth 2.0) */}
       <AnimatedDialog
         open={modalLoginAberto}
         onClose={() => {
@@ -3733,93 +3772,64 @@ export default function App() {
         }}
         contentClassName="max-w-sm w-full"
       >
-          <form
-            onSubmit={entrarAdmin}
-            className="bg-[#161616] border border-zinc-800 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl"
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-white flex items-center gap-2">
-                <Lock className="w-4 h-4 text-[#D4AF37]" />
-                Acesso Administrador
-              </h3>
-              <button
-                type="button"
-                onClick={() => {
-                  setModalLoginAberto(false);
-                  setLoginErro('');
-                }}
-                className="text-zinc-400 hover:text-white cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <p className="text-xs text-zinc-400">
-              Entre com seu usuário e senha para liberar o check-in e a sincronização de jogos.
-            </p>
-            <div className="space-y-3">
-              <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1" htmlFor="admin-user">
-                  Usuário
-                </label>
-                <input
-                  id="admin-user"
-                  type="text"
-                  required
-                  autoComplete="username"
-                  placeholder="Seu usuário"
-                  value={usuarioInput}
-                  onChange={(e) => setUsuarioInput(e.target.value)}
-                  className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1" htmlFor="admin-pass">
-                  Senha
-                </label>
-                <div className="relative">
-                  <input
-                    id="admin-pass"
-                    type={mostrarSenha ? 'text' : 'password'}
-                    required
-                    autoComplete="current-password"
-                    placeholder="Sua senha"
-                    value={senhaInput}
-                    onChange={(e) => setSenhaInput(e.target.value)}
-                    className="w-full bg-zinc-900 border border-zinc-700 rounded-xl pl-3.5 pr-10 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setMostrarSenha((v) => !v)}
-                    aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-200 cursor-pointer p-1"
-                  >
-                    {mostrarSenha ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-            </div>
-            {loginErro && (
-              <div className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/25 rounded-lg px-3 py-2">
-                {loginErro}
-              </div>
-            )}
+        <div className="bg-[#161616] border border-zinc-800 rounded-2xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold text-white flex items-center gap-2">
+              <Lock className="w-4 h-4 text-[#D4AF37]" />
+              Acesso Administrador
+            </h3>
             <button
-              type="submit"
-              disabled={autenticando}
-              className="w-full bg-[#D4AF37] hover:bg-[#c5a028] disabled:opacity-60 text-black font-semibold py-2.5 rounded-xl text-sm transition cursor-pointer"
+              type="button"
+              onClick={() => {
+                setModalLoginAberto(false);
+                setLoginErro('');
+              }}
+              className="text-zinc-400 hover:text-white cursor-pointer"
             >
-              {autenticando ? 'Entrando...' : 'Entrar'}
+              <X className="w-5 h-5" />
             </button>
-          </form>
+          </div>
+          <p className="text-xs text-zinc-400">
+            Entre com sua conta Google autorizada para liberar o check-in, criação, edição e sincronização de jogos.
+          </p>
+
+          <div className="flex flex-col items-center justify-center py-2">
+            {!googleClientId ? (
+              <div className="w-full text-xs text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-3 py-2.5 text-center">
+                Variável <code className="font-mono">VITE_GOOGLE_CLIENT_ID</code> não configurada.
+              </div>
+            ) : autenticando ? (
+              <div className="flex items-center gap-2 text-xs text-zinc-300 py-2">
+                <BarsSpinner size={16} className="text-[#D4AF37]" />
+                <span>Validando conta Google...</span>
+              </div>
+            ) : (
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => setLoginErro('Falha ao autenticar com o Google.')}
+                theme="filled_black"
+                shape="pill"
+                text="signin_with"
+                useOneTap={false}
+              />
+            )}
+          </div>
+
+          {loginErro && (
+            <div className="text-xs text-rose-400 bg-rose-500/10 border border-rose-500/25 rounded-lg px-3 py-2">
+              {loginErro}
+            </div>
+          )}
+        </div>
       </AnimatedDialog>
 
-      {/* Modal Check-in Rápido */}
+      {/* Modal Check-in Rápido (somente Admin) */}
       <AnimatedDialog
-        open={Boolean(partidaCheckin)}
+        open={Boolean(adminKey && partidaCheckin)}
         onClose={() => setPartidaCheckin(null)}
         contentClassName="max-w-md w-full my-8"
       >
-        {partidaCheckin && (
+        {adminKey && partidaCheckin && (
           <div className="bg-[#161616] border border-zinc-800 rounded-2xl max-w-md w-full p-5 sm:p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
               <h3 className="font-bold text-white flex items-center gap-2">
@@ -3932,9 +3942,9 @@ export default function App() {
         )}
       </AnimatedDialog>
 
-      {/* Modal Nova Partida (Manual) */}
+      {/* Modal Nova Partida (Manual - somente Admin) */}
       <AnimatedDialog
-        open={modalNovoAberto}
+        open={Boolean(adminKey && modalNovoAberto)}
         onClose={() => setModalNovoAberto(false)}
         contentClassName="max-w-lg w-full my-8"
       >

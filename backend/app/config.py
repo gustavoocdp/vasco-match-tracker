@@ -1,15 +1,13 @@
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
 
 class Settings(BaseSettings):
     database_url: str = "sqlite:///./vasco.db"
-    admin_key: str = ""
-    admin_username: str = "gustavocdp"
-    admin_password: str = ""
-    auth_secret: str = ""
-    token_ttl_seconds: int = 60 * 60 * 24 * 7  # 7 days
-    cors_origins: str = "http://localhost:5173"
+    google_client_id: str = ""
+    admin_email: str = ""
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,https://vascheckin.vercel.app,https://vasco-match-tracker.vercel.app"
 
-    class Config:
-        env_file = ".env"
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
 
 settings = Settings()
