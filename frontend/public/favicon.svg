@@ -1,3 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <path d="M 12.5 6 L 51.5 6 Q 20.8 43.5 58 12.5 L 58 51.5 Q 20.8 20.5 51.5 58 L 12.5 58 Q 43.2 20.5 6 51.5 L 6 12.5 Q 43.2 43.5 12.5 6 Z" fill="#C8102E" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#E2E8F0"/>
+    </linearGradient>
+    <clipPath id="ticket">
+      <rect x="116" y="156" width="280" height="200" rx="26"/>
+    </clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g clip-path="url(#ticket)">
+    <rect x="116" y="156" width="280" height="200" fill="#141417"/>
+    <polygon points="180,356 240,356 340,156 280,156" fill="#FFFFFF"/>
+  </g>
+  <image href="/cruz-de-malta.png" x="188" y="188" width="136" height="136"/>
 </svg>

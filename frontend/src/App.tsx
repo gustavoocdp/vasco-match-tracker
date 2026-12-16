@@ -655,16 +655,18 @@ export default function App() {
   }, [adminKey]);
 
   async function handleGoogleSuccess(credentialResponse: CredentialResponse) {
-    const token = credentialResponse.credential;
-    if (!token) {
+    const credential = credentialResponse.credential;
+    if (!credential) {
       setLoginErro('Não foi possível obter o token da conta Google.');
       return;
     }
     setLoginErro('');
     setAutenticando(true);
     try {
-      const res = await fetch(`${API_URL}/auth/verify`, {
-        headers: { Authorization: `Bearer ${token}` }
+      const res = await fetch(`${API_URL}/auth/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential }),
       });
       if (res.status === 403) {
         setLoginErro('Esta conta Google não tem permissão de administrador.');
@@ -676,14 +678,19 @@ export default function App() {
         return;
       }
       const data = await res.json();
-      localStorage.setItem('vasco_google_token', token);
+      const sessionToken = data?.access_token;
+      if (!sessionToken) {
+        setLoginErro('Servidor não retornou o token de sessão.');
+        return;
+      }
+      localStorage.setItem('vasco_google_token', sessionToken);
       localStorage.removeItem('vasco_admin_token');
       localStorage.removeItem('vasco_admin_key');
       if (data?.email) {
         localStorage.setItem('vasco_admin_email', data.email);
         setAdminEmail(data.email);
       }
-      setAdminKey(token);
+      setAdminKey(sessionToken);
       setModalLoginAberto(false);
     } catch {
       setLoginErro('Não foi possível conectar ao servidor.');

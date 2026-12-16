@@ -1,8 +1,10 @@
+.venv/
 venv/
 __pycache__/
 *.pyc
 .env
+.env.*
+!.env.example
 *.db
 node_modules/
 dist/
-.env.local

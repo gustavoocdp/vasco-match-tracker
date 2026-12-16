@@ -5,6 +5,7 @@ import re
 from typing import List, Optional
 from fastapi import Body, FastAPI, Depends, Header, HTTPException, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -18,7 +19,7 @@ from app.schemas import (
     PartidaUpdate,
     SyncResponse,
 )
-from app.security import verificar_admin
+from app.security import criar_token_sessao, verificar_admin, verificar_token_google
 from app.sync import (
     BRT_TZ,
     _norm_nome_jogador,
@@ -95,6 +96,23 @@ def formatar_partida(p: Partida) -> dict:
 @app.get("/", tags=["Health"])
 def health_check():
     return {"status": "online", "clube": "Club de Regatas Vasco da Gama"}
+
+
+class GoogleAuthRequest(BaseModel):
+    credential: str
+
+
+@app.post("/auth/google", tags=["Auth"])
+def login_google(payload: GoogleAuthRequest):
+    admin = verificar_token_google(payload.credential)
+    access_token = criar_token_sessao(admin)
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "email": admin["email"],
+        "name": admin.get("name"),
+        "picture": admin.get("picture"),
+    }
 
 
 @app.get("/auth/verify", tags=["Auth"])
