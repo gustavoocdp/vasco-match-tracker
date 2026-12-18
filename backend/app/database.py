@@ -1,6 +1,11 @@
+import time
+from typing import Callable, TypeVar
 from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import declarative_base, sessionmaker
 from app.config import settings
+
+T = TypeVar("T")
 
 # Ajuste automático para PostgreSQL (Neon/Render) ou SQLite local
 db_url = settings.database_url
@@ -10,17 +15,38 @@ elif db_url.startswith("postgresql://") and "+psycopg" not in db_url:
     db_url = db_url.replace("postgresql://", "postgresql+psycopg://", 1)
 
 is_sqlite = db_url.startswith("sqlite")
-connect_args = {"check_same_thread": False} if is_sqlite else {}
+connect_args = (
+    {"check_same_thread": False}
+    if is_sqlite
+    else {"connect_timeout": 10}
+)
 engine_kwargs = {"connect_args": connect_args}
 
 if not is_sqlite:
     # Evita erro de conexão fechada quando o Neon Serverless suspende por inatividade
     engine_kwargs["pool_pre_ping"] = True
     engine_kwargs["pool_recycle"] = 300
+    engine_kwargs["pool_size"] = 5
+    engine_kwargs["max_overflow"] = 5
+    engine_kwargs["pool_timeout"] = 15
 
 engine = create_engine(db_url, **engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
+
+
+def run_with_db_retry(fn: Callable[[], T], max_attempts: int = 3, base_delay: float = 0.4) -> T:
+    """Execute a DB operation with short exponential backoff to absorb Neon cold starts."""
+    last_exc: Exception | None = None
+    for attempt in range(max_attempts):
+        try:
+            return fn()
+        except OperationalError as exc:
+            last_exc = exc
+            if attempt < max_attempts - 1:
+                time.sleep(base_delay * (2 ** attempt))
+    assert last_exc is not None
+    raise last_exc
 
 
 def ensure_schema_columns() -> None:
@@ -47,6 +73,10 @@ def ensure_schema_columns() -> None:
         if "external_id" not in existing:
             conn.execute(
                 text("CREATE UNIQUE INDEX IF NOT EXISTS ix_partidas_external_id ON partidas (external_id)")
+            )
+        for idx_col in ("fui", "status_jogo", "estadio", "competicao"):
+            conn.execute(
+                text(f"CREATE INDEX IF NOT EXISTS ix_partidas_{idx_col} ON partidas ({idx_col})")
             )
 
 

@@ -6,10 +6,11 @@ from typing import List, Optional
 from fastapi import Body, FastAPI, Depends, Header, HTTPException, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.database import Base, engine, ensure_schema_columns, get_db
+from app.database import Base, engine, ensure_schema_columns, get_db, run_with_db_retry
 from app.models import Partida
 from app.schemas import (
     CheckinUpdate,
@@ -96,6 +97,16 @@ def formatar_partida(p: Partida) -> dict:
 @app.get("/", tags=["Health"])
 def health_check():
     return {"status": "online", "clube": "Club de Regatas Vasco da Gama"}
+
+
+@app.get("/health", tags=["Health"])
+def health_db(response: Response, db: Session = Depends(get_db)):
+    try:
+        run_with_db_retry(lambda: db.execute(text("SELECT 1")))
+        return {"status": "ok", "database": "connected"}
+    except Exception:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return {"status": "degraded", "database": "unavailable"}
 
 
 class GoogleAuthRequest(BaseModel):

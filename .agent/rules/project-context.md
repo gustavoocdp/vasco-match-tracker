@@ -8,7 +8,8 @@
   - **Sync & Banco:** Manter compatibilidade entre `api/index.py`, `backend/app/database.py` e `backend/app/sync.py` (SQLite local vs PostgreSQL em produção).
 - **Documentação:**
   - `README.md` estruturado como vitrine técnica (arquitetura, modelagem relacional PostgreSQL, deploy e setup local).
-  - `docs/ENTREVISTA_EXPLICACAO.md` com roteiro de defesa técnica (pitch 90s, Neon vs. SQLite, chaves/agregações e separação front/API).
+  - `docs/ENTREVISTA_EXPLICACAO.md` com dossiê técnico completo (pitch 90s, arquitetura resiliente, diagramas Mermaid, Neon vs. SQLite e Q&A de entrevista).
+- **Resiliência (2026-12-18):** Back-end com pool serverless, `run_with_db_retry`, índices em `partidas` e `GET /health`; Front-end com SWR em `localStorage` (`savedAt`), `AbortController` com timeout/retry, OAuth resiliente e `Cache-Control` em `vercel.json`.
 - **Higiene:** Repositório enxuto após remoção de skills arquivadas, `frontend/README.md`, componentes UI não referenciados e assets padrão do Vite (`tsc --noEmit` e `compileall` validados).
 
 - **PWA Icons (2026-12-16):** Ícones full-bleed (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon.svg`) atualizados preservando `cruz-de-malta.png`, com `purpose: "any maskable"` e cache-busting `?v=2` em `index.html` e `manifest.json`.

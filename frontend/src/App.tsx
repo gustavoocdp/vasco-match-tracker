@@ -229,11 +229,45 @@ function CompeticaoLogo({ nome, className = 'w-5 h-5' }: { nome: string; classNa
   );
 }
 
-async function fetchComRetry(input: string, init?: RequestInit, tentativas = 2): Promise<Response> {
+const SWR_CACHE_PREFIX = 'vascheckin_swr_v1:';
+
+function lerCacheLocal(key: string): { partidas: Partida[]; stats: Estatisticas; savedAt: number } | null {
+  try {
+    const raw = localStorage.getItem(`${SWR_CACHE_PREFIX}${key}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Array.isArray(parsed.partidas) && parsed.stats && typeof parsed.savedAt === 'number') {
+      return parsed;
+    }
+  } catch {
+    // Ignora cache corrompido ou indisponível
+  }
+  return null;
+}
+
+function salvarCacheLocal(key: string, data: { partidas: Partida[]; stats: Estatisticas }): void {
+  try {
+    localStorage.setItem(
+      `${SWR_CACHE_PREFIX}${key}`,
+      JSON.stringify({ ...data, savedAt: Date.now() })
+    );
+  } catch {
+    // Ignora erro de quota do localStorage
+  }
+}
+
+async function fetchComRetry(
+  input: string,
+  init?: RequestInit,
+  tentativas = 2,
+  timeoutMs = 10000
+): Promise<Response> {
   let ultimoErro: unknown;
   for (let i = 0; i <= tentativas; i++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await fetch(input, init);
+      const res = await fetch(input, { ...init, signal: controller.signal });
       if (res.status >= 500 && i < tentativas) {
         await new Promise((r) => setTimeout(r, 800 * (i + 1)));
         continue;
@@ -244,6 +278,8 @@ async function fetchComRetry(input: string, init?: RequestInit, tentativas = 2):
       if (i < tentativas) {
         await new Promise((r) => setTimeout(r, 800 * (i + 1)));
       }
+    } finally {
+      clearTimeout(timer);
     }
   }
   throw ultimoErro;
@@ -546,17 +582,19 @@ export default function App() {
       cacheDadosRef.current.clear();
       prefetchedAnosRef.current = false;
     }
-    const cached = cacheDadosRef.current.get(cacheKey);
+    const cached = !opcoes?.forcar
+      ? (cacheDadosRef.current.get(cacheKey) ?? lerCacheLocal(cacheKey))
+      : null;
     if (cached) {
+      cacheDadosRef.current.set(cacheKey, { partidas: cached.partidas, stats: cached.stats });
       setPartidas(cached.partidas);
       setStats(cached.stats);
       setLoading(false);
       setErro('');
-      return;
+    } else {
+      setLoading(true);
+      setErro('');
     }
-
-    setLoading(true);
-    setErro('');
     try {
       const params = new URLSearchParams();
       if (filtroAno) params.append('ano', filtroAno);
@@ -588,6 +626,7 @@ export default function App() {
       const dataStats = await resStats.json();
 
       cacheDadosRef.current.set(cacheKey, { partidas: dataPartidas, stats: dataStats });
+      salvarCacheLocal(cacheKey, { partidas: dataPartidas, stats: dataStats });
       setPartidas(dataPartidas);
       setStats(dataStats);
 
@@ -616,7 +655,9 @@ export default function App() {
         );
       }
     } catch {
-      setErro('Não foi possível carregar os dados. Verifique se o backend está rodando.');
+      if (!cached) {
+        setErro('Não foi possível carregar os dados. Verifique se o backend está rodando.');
+      }
     } finally {
       setLoading(false);
     }
@@ -629,9 +670,9 @@ export default function App() {
   useEffect(() => {
     if (!adminKey) return;
     let cancelado = false;
-    fetch(`${API_URL}/auth/verify`, {
+    fetchComRetry(`${API_URL}/auth/verify`, {
       headers: { Authorization: `Bearer ${adminKey}` }
-    })
+    }, 1, 8000)
       .then(async (res) => {
         if (cancelado) return;
         if (res.status === 401 || res.status === 403) {
